@@ -1,0 +1,15 @@
+/* Native interaction states; the visual design lives in design.css. */
+[hidden] { display: none !important; }
+.page-progress { transform: scaleX(0); }
+.preview-map-controls { position: absolute; right: 8px; top: 8px; width: 30px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px #0000001a; overflow: hidden; }
+.preview-map-controls button { display: block; width: 30px; height: 29px; padding: 0; border: 0; color: #333; background: #fff; font: 700 22px Arial, sans-serif; cursor: pointer; }
+.preview-map-controls button + button { border-top: 1px solid #ddd; }
+.preview-map-controls button:hover { background: #f2f2f2; }
+.centre-map-canvas { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  .care-guidance-image { animation: gentle-float 7s ease-in-out infinite; }
+  .care-choice { transition: transform .2s ease; }
+  .care-choice:hover { transform: translateY(-4px) scale(1.015); }
+  .care-choice:active { transform: scale(.985); }
+  @keyframes gentle-float { 50% { transform: translateY(-10px) rotate(1deg); } }
+}

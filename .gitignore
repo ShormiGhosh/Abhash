@@ -1,0 +1,8 @@
+# Local settings and generated review files.
+.env*
+.artifacts/
+*.log
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
