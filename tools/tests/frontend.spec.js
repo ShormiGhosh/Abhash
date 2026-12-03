@@ -1,0 +1,110 @@
+import {test,expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem('abhash.language','en'));});
+const ready=async page=>{const name=new URL(page.url()).hash.slice(2).split('?')[0]||'home';await expect(page.locator('body')).toHaveAttribute('data-page',name);await expect(page.locator('body')).toHaveAttribute('data-rendering','false');await expect(page.locator('main h1')).toBeVisible();await expect(page.getByRole('heading',{name:'This sample could not open'})).toHaveCount(0);};
+async function journey(page,{pathway='cough',scenario='normal',source='self'}={}){
+ await page.goto(`/#/screen?source=${source}${source==='pharmacy'?'&pharmacy=DEMO-KHL-RAHMAN':''}&pathway=${pathway}&scenario=${scenario}`);
+ await page.locator('#demo-consent').check();await page.getByRole('button',{name:'Continue to the sample',exact:true}).click();
+ for(let i=0;i<3;i++){await page.getByRole('button',{name:'Use the fictional example',exact:true}).click();await page.getByRole('button',{name:i===2?'Review the information':'Continue',exact:true}).click();}
+ await expect(page.getByRole('heading',{name:'Does this look right?'})).toBeVisible();await expect(page.locator('main')).toContainText('Not sure · unknown');
+ await page.getByRole('button',{name:'Confirm sample information',exact:true}).click();
+}
+async function reference(page,options={}){await journey(page,options);await page.getByRole('button',{name:'Compare sample services',exact:true}).click();await page.locator('[data-select-facility]').first().click();await expect(page.locator('[data-reference-id]')).toBeVisible();const id=await page.locator('[data-reference-id]').innerText();return id;}
+
+test('all routes render in both languages at phone and desktop widths without external requests',async({page})=>{
+ test.setTimeout(150000);
+ const errors=[],external=[],sceneNames=new Set();page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:4173'))external.push(r.url());});
+ for(const lang of ['en','bn']){
+  await page.addInitScript(v=>localStorage.setItem('abhash.language',v),lang);
+  for(const width of [390,1440]){await page.setViewportSize({width,height:900});for(const route of ['','screen','care','facilities','assistant','medicines','community','account','pharmacies','pharmacy','dashboard','dashboard?tab=directory','referral?sample=1','verify','help']){await page.goto('/#/'+route);await ready(page);await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${lang} ${width} ${route}`).toBeTruthy();expect(await page.locator('main h1').count()).toBe(1);}}
+ }
+ for(const route of ['screen','facilities','care','referral?sample=1','dashboard','medicines','pharmacies','assistant']){await page.goto('/#/'+route);await ready(page);sceneNames.add(await page.locator('.page-care-scene').getAttribute('data-care-scene'));}
+ expect(sceneNames.size).toBeGreaterThanOrEqual(7);
+ expect(errors).toEqual([]);expect(external).toEqual([]);
+});
+
+test('cough attendance is independent of evaluation, duplicates and corrections are handled',async({page})=>{
+ const id=await reference(page);await page.getByRole('link',{name:'Explore facility confirmation',exact:true}).click();await expect(page.locator('[data-confirm-attendance]')).toBeEnabled();await page.locator('[data-confirm-attendance]').click();await expect(page.locator('[data-confirm-attendance]')).toBeDisabled();await expect(page.locator('[data-verification-result]')).toContainText('Not recorded. Attendance alone does not establish evaluation.');
+ await page.locator('[data-record-evaluation]').click();await expect(page.locator('[data-record-evaluation]')).toBeDisabled();
+ const snapshot=await page.evaluate(async()=>{const c=await import('/core.js');return c.state();});expect(snapshot.events.filter(e=>e.type==='attendance_verified')).toHaveLength(1);expect(snapshot.events.filter(e=>e.type==='evaluation_started')).toHaveLength(1);
+ await page.getByText('Correct a sample confirmation',{exact:true}).click();await page.locator('[data-correct]').click();await page.locator('[data-confirm]').click();await expect(page.locator('[data-verification-result]')).toContainText('Not yet confirmed');
+ await page.goto('/#/dashboard?cohort=session');await expect(page.locator('.workspace-metrics')).toContainText('Verified attendance');const metrics=await page.locator('.workspace-metrics strong').allTextContents();expect(metrics).toEqual(['1','0','0','1']);
+});
+
+test('blocked work visit replaces a referral within the same episode',async({page})=>{
+ const first=await reference(page,{scenario:'blocked'});await page.getByRole('link',{name:'Return to My Care',exact:true}).click();await page.getByRole('link',{name:'Visit support',exact:true}).click();await page.locator('input[name="barrier"][value="work"]').check();await page.getByRole('button',{name:'Find the next step',exact:true}).click();await expect(page.getByRole('heading',{name:'First, check what has changed'})).toBeVisible();await page.getByRole('button',{name:'Continue the non-urgent sample',exact:true}).click();await page.getByRole('link',{name:'Explore suitable support',exact:true}).click();await expect(page.locator('#evening')).toBeChecked();await expect(page.locator('[data-facility-list]')).toContainText('Evening Community Clinic');await page.locator('[data-select-facility]').first().click();await expect(page.locator('[data-reference-id]')).not.toHaveText(first);
+ const s=await page.evaluate(async()=>{const c=await import('/core.js');return c.state();});expect(s.episodes).toHaveLength(1);expect(s.referrals).toHaveLength(2);expect(s.referrals[0].status).toBe('replaced');
+});
+
+test('fever, no match, urgent and AI unavailable examples retain their intended boundaries',async({page})=>{
+ await reference(page,{pathway:'fever'});await page.goto('/#/care');await page.getByRole('button',{name:'I attended · report only',exact:true}).click();await expect(page.locator('.next-action')).toContainText('not yet confirmed');
+ await journey(page,{scenario:'no-match'});await page.getByRole('button',{name:'Compare sample services',exact:true}).click();await expect(page.getByRole('heading',{name:'No suitable sample match'})).toBeVisible();await expect(page.locator('[data-select-facility]')).toHaveCount(0);
+ await journey(page,{scenario:'urgent'});await expect(page.getByRole('link',{name:'Open urgent help',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Compare sample services',exact:true})).toHaveCount(0);
+ await page.goto('/#/screen?source=self&pathway=cough&scenario=ai-unavailable');await page.locator('#demo-consent').check();await page.getByRole('button',{name:'Continue to the sample',exact:true}).click();await expect(page.locator('.notice')).toContainText('Guided questions remain available');
+});
+
+test('medicine pagination, URL filters and unknown service availability work',async({page})=>{
+ await page.goto('/#/medicines');await expect(page.locator('.medicine-item')).toHaveCount(12);await expect(page.locator('[data-medicine-count]')).toContainText('103 results');await page.getByRole('button',{name:'Next',exact:true}).click();await expect(page).toHaveURL(/page=2/);await page.locator('#medicine-query').fill('does-not-exist');await expect(page.getByRole('heading',{name:'Nothing matches yet'})).toBeVisible();await page.getByRole('button',{name:'Clear filters',exact:true}).click();await expect(page.locator('.medicine-item')).toHaveCount(12);
+ await page.goto('/#/facilities?availability=all');await expect(page.locator('[data-select-facility="sample-north"]')).toBeDisabled();await page.locator('[data-compare]').nth(0).check();await page.locator('[data-compare]').nth(1).check();await expect(page.locator('#compare-panel table')).toBeVisible();
+});
+
+test('shared sessions never enter the saved patient copy; deletion needs confirmation',async({page})=>{
+ await reference(page);await page.getByRole('link',{name:'Return to My Care',exact:true}).click();await page.locator('[data-save-device]').check();
+ await reference(page,{source:'pharmacy',scenario:'no-phone'});await page.getByRole('link',{name:'Return to My Care',exact:true}).click();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('abhash.saved.v2')).episodes.some(e=>e.source==='pharmacy'))).toBeFalsy();await expect(page.locator('[data-save-device]')).toHaveCount(0);
+ await page.locator('[data-clear-episode]').click();await expect(page.locator('dialog')).toBeVisible();await page.getByRole('button',{name:'Keep it',exact:true}).click();await expect(page.locator('.next-action')).toBeVisible();await page.locator('[data-clear-episode]').click();await page.locator('[data-confirm]').click();await expect(page.locator('dialog')).toHaveCount(0);
+});
+
+test('directory edits change eligibility and invalid hours are rejected',async({page})=>{
+ await page.goto('/#/dashboard?tab=directory');await page.locator('#directory-form select[name="availability"]').selectOption('unavailable');await page.locator('#directory-form input[name="start"]').fill('20');await page.locator('#directory-form input[name="end"]').fill('10');await page.getByRole('button',{name:'Save local sample edit',exact:true}).click();await expect(page.locator('[data-directory-status]')).toContainText('end hour later');await page.locator('#directory-form input[name="start"]').fill('9');await page.locator('#directory-form input[name="end"]').fill('16');await page.getByRole('button',{name:'Save local sample edit',exact:true}).click();await page.goto('/#/facilities');await ready(page);await expect(page.locator('[data-select-facility="sample-river"]')).toHaveCount(0);
+});
+
+test('accessibility checks cover main templates, keyboard dialogs and reduced motion',async({page})=>{
+ test.setTimeout(90000);
+ for(const route of ['','screen?source=self&pathway=cough','facilities','medicines','care','assistant','verify','dashboard?tab=directory','referral?sample=1']){await page.goto('/#/'+route);await ready(page);const a=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(a.violations,route+' '+a.violations.map(v=>v.id).join(',')).toEqual([]);}
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await ready(page);expect(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');await page.keyboard.press('Tab');await expect(page.locator('.skip-link')).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('main')).toBeFocused();
+});
+
+test('Bangla default, explicit language choice survives reload, printing is privacy aware',async({browser})=>{
+ const context=await browser.newContext();const page=await context.newPage();await page.goto('http://127.0.0.1:4173/');await expect(page.locator('html')).toHaveAttribute('lang','bn');await page.locator('[data-language="en"]').click();await expect(page.locator('html')).toHaveAttribute('lang','en');await page.reload();await expect(page.locator('html')).toHaveAttribute('lang','en');await page.goto('http://127.0.0.1:4173/#/referral?sample=1');await page.emulateMedia({media:'print'});await expect(page.locator('#shell-header')).toBeHidden();await expect(page.locator('.print-concern')).toBeHidden();await expect(page.locator('.reference-qr img')).toBeVisible();await context.close();
+});
+
+test('storage refusal, unsafe sample text and incorrect receiving facilities fail safely',async({page})=>{
+ await page.addInitScript(()=>{for(const key of ['localStorage','sessionStorage'])Object.defineProperty(window,key,{value:{getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');},removeItem(){throw new Error('blocked');}},configurable:true});});
+ await page.goto('/#/');await ready(page);await expect(page.locator('html')).toHaveAttribute('lang','bn');await page.locator('[data-language="en"]').click();await page.goto('/#/referral?sample=1');await ready(page);await page.getByRole('link',{name:'Explore facility confirmation',exact:true}).click();await page.locator('#staff-facility').selectOption('sample-evening');await page.getByRole('button',{name:'Find referral',exact:true}).click();await expect(page.locator('[data-verification-error]')).toContainText('another sample facility');await expect(page.locator('[data-confirm-attendance]')).toHaveCount(0);
+ await page.goto('/#/assistant');await page.locator('#chat-question').fill('<img src=x onerror=alert(1)>');await page.getByRole('button',{name:'Try sample text',exact:true}).click();await expect(page.locator('.chat-messages img')).toHaveCount(0);await expect(page.locator('.chat-messages')).toContainText('<img src=x onerror=alert(1)>');
+});
+
+test('unavailable service after arrival preserves attendance through replacement, and cancellation is explicit',async({page})=>{
+ await reference(page,{scenario:'unavailable'});await page.getByRole('link',{name:'Explore facility confirmation',exact:true}).click();await page.locator('[data-confirm-attendance]').click();await page.locator('[data-unavailable]').click();await expect(page.locator('[data-record-evaluation]')).toBeDisabled();await page.getByRole('link',{name:'View patient timeline',exact:true}).click();await page.getByRole('link',{name:'Find another suitable service',exact:true}).click();await page.getByRole('button',{name:'Continue the non-urgent sample',exact:true}).click();await page.getByRole('link',{name:'Explore suitable support',exact:true}).click();await page.locator('[data-select-facility]').first().click();
+ const s=await page.evaluate(async()=>{const c=await import('/core.js');return {episodes:c.state().episodes.length,verified:c.hasVerifiedAttendance(c.episode()),refs:c.state().referrals.length};});expect(s).toEqual({episodes:1,verified:true,refs:2});
+ await page.locator('[data-cancel-reference]').click();await page.locator('[data-confirm]').click();await expect(page.getByRole('link',{name:'Choose another sample service',exact:true})).toBeVisible();
+});
+
+test('illustrated neighbourhood links remain keyboard accessible and decorative scenes load locally',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await ready(page);
+ const neighbourhood=page.locator('.care-neighbourhood');
+ await expect(neighbourhood.getByRole('link')).toHaveCount(3);
+ for(const selector of ['.home-hero-scene img','.neighbourhood-people img']){
+  const picture=page.locator(selector);await picture.scrollIntoViewIfNeeded();await expect(picture).toBeVisible();await expect.poll(()=>picture.evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();await expect(picture).toHaveAttribute('alt','');
+ }
+ const assistance=neighbourhood.getByRole('link',{name:'A helping hand'});await assistance.focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/#\/pharmacies$/);await ready(page);await expect(page.locator('.page-care-scene')).toBeVisible();
+ await page.goto('/#/referral?sample=1');await ready(page);await page.emulateMedia({media:'print'});await expect(page.locator('.page-care-scene')).toBeHidden();await expect(page.locator('.reference-qr img')).toBeVisible();
+});
+
+test('eight distinct licensed SVG scenes use the site palette and contain no executable elements',async({page,request})=>{
+ const names=['doctors','online-doctor','medical-prescription','medicine','hospital-patient','medical-care','pharmacist','health-professional-team'];
+ const bodies=new Set();
+ for(const name of names){const response=await request.get('/assets/illustrations/'+name+'.svg');expect(response.ok()).toBeTruthy();const svg=await response.text();bodies.add(svg);expect(svg).toContain('Storyset / Freepik');expect(svg).toMatch(/#173d8f|#147d68/);expect(svg).not.toMatch(/#ba68c8|<script|<foreignObject|\son\w+=/i);}
+ expect(bodies.size).toBe(8);await page.goto('/');await ready(page);await expect(page.getByRole('link',{name:'Healthcare illustrations by Storyset',exact:true})).toHaveAttribute('href','https://storyset.com/medical');
+ await page.locator('[data-story="1"]').click();await expect(page.locator('.story-care-scene')).toHaveAttribute('data-care-scene','doctors');await page.locator('[data-story="2"]').click();await expect(page.locator('.story-care-scene')).toHaveAttribute('data-care-scene','medical-prescription');
+});
+
+test('teal cover previews respond to concern choice and keyboard selection in both languages',async({page})=>{
+ for(const lang of ['en','bn']){
+  await page.addInitScript(value=>localStorage.setItem('abhash.language',value),lang);await page.goto('/');await ready(page);
+  await page.locator('[data-home-path="fever"]').click();await expect(page.locator('#home-start')).toHaveAttribute('href','#/screen?source=self&pathway=fever');await expect(page.locator('.home-hero-scene')).toHaveAttribute('data-care-scene','medical-care');
+  const find=page.locator('[data-cover-step="1"]');await find.focus();await page.keyboard.press('Enter');await expect(find).toHaveAttribute('aria-pressed','true');await expect(page.locator('.home-hero-scene')).toHaveAttribute('data-care-scene','doctors');await expect(page.locator('[data-cover-link]')).toHaveAttribute('href','#/facilities?pathway=fever');await page.locator('[data-cover-link]').click();await ready(page);await expect(page.locator('#service-pathway')).toHaveValue('fever');
+  await page.goto('/');await ready(page);await page.locator('[data-cover-step="2"]').click();await expect(page.locator('.home-hero-scene')).toHaveAttribute('data-care-scene','medical-prescription');await expect(page.locator('[data-cover-link]')).toHaveAttribute('href','#/referral?sample=1');
+ }
+});

@@ -1,87 +1,46 @@
-import { $, $$, loadView, localize, on, choiceStyles, state, persist, addReferral, fillReferences, navigate, copy } from './core.js';
-import { content } from './content.js';
-import { ranked, fillPlace, fillPharmacy } from './places.js';
-import { audioPreview, releaseMedia } from './media.js';
-
-// Deterministic UI branches only. Answers never leave the current screen.
-function previewOutcome(concern, answers) {
-  if (content.pathways[concern].urgent.some(name => answers[name] === 'yes')) return 'urgent';
-  if (Number(answers['cough-days']) >= 14 || Object.values(answers).includes('yes')) return 'evaluation';
-  return 'info';
-}
-export function screening(root, url) {
-  const shop = url.searchParams.get('pharmacy');
-  const source = url.searchParams.get('source') === 'pharmacy' ? 'pharmacy' : 'self';
-  if (source === 'pharmacy') fillPharmacy(root, shop);
-  let concern = 0, answers = {}, outcome = 'info', audio = 'skipped', saved;
-  let turn = 0;
-  function choices() {
-    $$('.pathway-card', root).forEach((button, index) => button.addEventListener('click', () => {
-      concern = index; answers = {}; stage('consent');
-    }));
-  }
-  async function stage(name) {
-    const revision = ++turn;
-    const view = name === 'audio' ? 'audio' : name === 'result' ? `result-${outcome}-${concern}`
-      : name === 'complete' ? `complete-${outcome}-${concern}` : `${name}-${concern}`;
-    const fragment = await loadView('screen', view);
-    if (revision !== turn || !root.isConnected) return;
-    releaseMedia();
-    const card = $('.screening-card', root);
-    card.replaceWith(fragment);
-    const current = $('.screening-card', root);
-    fillPlace(current, {concern, centre:ranked(answers.area)[0].place.id, area:answers.area});
-    localize(current);
-    if (name === 'consent') {
-      const buttons = $$('.form-actions button', current);
-      buttons[0].addEventListener('click', async () => {
-        const fragment = await loadView('screen');
-        const next = $('.screening-card', fragment);
-        current.replaceWith(next); localize(next); choices();
-      });
-      buttons[1].addEventListener('click', () => stage('questions'));
-    }
-    if (name === 'questions') {
-      const form = $('form', current);
-      if ($('#cough-days', form)) $('#cough-days', form).name = 'cough-days';
-      $$('input', form).forEach(input => {
-        if (input.type === 'radio') input.checked = answers[input.name] === input.value;
-        else input.value = answers[input.name] || '';
-      });
-      function validate() {
-        answers = Object.fromEntries(new FormData(form));
-        const names = new Set($$('input[type=radio]', form).map(input => input.name));
-        $('button[type=submit]', form).disabled = ![...names].every(name => answers[name]) || !form.checkValidity();
-        choiceStyles(form);
-      }
-      form.addEventListener('input', validate); validate();
-      $('.form-actions button[type=button]', form).addEventListener('click', () => stage('consent'));
-      form.addEventListener('submit', event => {
-        event.preventDefault(); validate(); if ($('button[type=submit]', form).disabled) return;
-        outcome = previewOutcome(concern, answers); stage(concern === 0 ? 'audio' : 'result');
-      });
-    }
-    if (name === 'audio') audioPreview(current, choice => { audio = choice; stage('result'); }, () => stage('questions'));
-    if (name === 'result') $$('.form-actions button', current).forEach((button, index) => button.addEventListener('click', () => {
-      saved = {id:`ABHASH-CARE-${crypto.randomUUID().slice(0,8).toUpperCase()}`, concern, outcome,
-        area:answers.area, centre:ranked(answers.area)[0].place.id, source, ...(source === 'pharmacy' ? {pharmacy:shop} : {}), audio};
-      state().care.push(saved); state().active = saved.id;
-      if (index === 1 && outcome !== 'info') addReferral(saved);
-      persist(); stage('complete');
-    }));
-    if (name === 'complete') {
-      const referral = state().referrals.find(item => item.id === saved.referral);
-      fillReferences(current, saved, referral);
-      if (referral) {
-        const link = $('a', current).cloneNode(true); link.href = `#/referral?token=${referral.token}`;
-        copy($('[data-en]', link), 'View referral and QR', 'রেফারেল ও কিউআর দেখুন'); $('.button-row', current).prepend(link);
-      }
-      $('a[href*="/care"]', current).href = `#/care?patient=${saved.id}&source=${source}`;
-      on(current, 'button', 'click', async () => {
-        state().care = state().care.filter(item => item.id !== saved.id); state().active = null; persist();
-        if (location.hash === '#/screen?source=self') location.hash = '#/screen?source=self&fresh=1'; else navigate('/screen?source=self');
-      });
-    }
-  }
-  choices();
+import {careScene} from './illustrations.js';
+import {$,$$,t,icon,link,heading,alert,field,esc,pair,navigate,createEpisode,episode,announce} from './core.js';
+import {pathways,scenarios,areas,pharmacies} from './content.js';
+const drafts=new Map();
+export function screening(root,url){
+ const p=url.searchParams;let pathway=p.get('pathway');const scenario=scenarios.some(s=>s[0]===p.get('scenario'))?p.get('scenario'):'normal';const source=p.get('source')==='pharmacy'?'pharmacy':'self';const shop=pharmacies.find(s=>s.id===p.get('pharmacy'));
+ if(source==='pharmacy'&&!shop){root.innerHTML=`<div class="container page-content narrow">${heading(t('Choose an assisted-access point','সহায়তাপ্রাপ্ত সেবার কেন্দ্র বাছুন'))}${alert(t('An assisted session needs a sample pharmacy. Choose one, or continue on your own device.','সহায়তাপ্রাপ্ত সেশনে নমুনা ফার্মেসি বেছে নিতে হবে। একটি বাছুন বা নিজে এগিয়ে যান।'))}<div class="button-row">${link('/pharmacies',t('Choose a pharmacy','ফার্মেসি বাছুন'),true)}${link('/screen?source=self',t('Continue on my own','নিজে এগিয়ে যাই'))}</div></div>`;return;}
+ const key=`${pathway}|${scenario}|${source}|${shop?.id||''}`;if(!drafts.has(key))drafts.set(key,{duration:'',impact:'',area:areas.some(a=>a[0]===p.get('area'))?p.get('area'):'khulna',consent:false});const draft=drafts.get(key);
+ const base=`/screen?source=${source}${shop?`&pharmacy=${shop.id}`:''}&pathway=${pathway||'cough'}&scenario=${scenario}`;
+ const go=(step,q=0)=>navigate(`${base}&step=${step}${step==='intake'?`&q=${q}`:''}`);
+ const step=pathways[pathway]?p.get('step')||'consent':'choose';const q=Math.min(2,Math.max(0,Number(p.get('q'))||0));
+ if(step==='choose'){
+ root.innerHTML=`<div class="container page-content narrow">${heading(t('What would you like to explore?','কোন উদ্বেগের নমুনা দেখতে চান?'),t('Choose a fictional pathway. No answer is used to diagnose or assess a real concern.','একটি কাল্পনিক পথ বেছে নিন। কোনো উত্তর দিয়ে বাস্তব উদ্বেগের রোগ নির্ণয় বা মূল্যায়ন করা হয় না।'))}<div class="pathway-options">${Object.entries(pathways).map(([id,v])=>`<a class="pathway-choice" href="#/screen?source=${source}${shop?`&pharmacy=${shop.id}`:''}&pathway=${id}&scenario=${scenario}">${icon(v.icon)}<div><h2>${pair(v)}</h2><p>${t('Guided questions, suitable-care examples and a reference.','নির্দেশিত প্রশ্ন, উপযুক্ত সেবার নমুনা ও রেফারেন্স।')}</p></div>${icon('arrow-right')}</a>`).join('')}</div><p class="helper-text">${t('Dehydration, skin/sensation and child-breathing pathways are planned, not available demonstrations.','পানিশূন্যতা, ত্বক/অনুভূতি ও শিশুর শ্বাসের পথ পরিকল্পিত; এখন নমুনা হিসেবে উপলব্ধ নয়।')}</p></div>`;return;}
+ const stepIndex={consent:0,intake:1,confirm:2,guidance:3}[step]??0;
+ const progress=`<div class="task-topline"><a href="#/screen?source=${source}${shop?`&pharmacy=${shop.id}`:''}">${icon('arrow-left')}${pair(pathways[pathway])}</a><a href="#/assistant?context=screen">${icon('message-circle')}${t('Help with this step','এই ধাপে সহায়তা')}</a></div><ol class="steps task-steps" aria-label="${t('Sample journey progress','নমুনা সেবাযাত্রার অগ্রগতি')}">${[['Consent','সম্মতি'],['Questions','প্রশ্ন'],['Confirm','নিশ্চিত'],['Next step','পরের ধাপ']].map((v,i)=>`<li class="step ${i<=stepIndex?'step-primary':''}" ${i===stepIndex?'aria-current="step"':''}>${t(...v)}</li>`).join('')}</ol>`;
+ let body='';
+ if(step==='consent')body=`${heading(t('A clear start, on your terms','আপনার সম্মতিতে একটি স্পষ্ট শুরু'),t('This is a fictional demonstration, not a medical assessment.','এটি কাল্পনিক নমুনা, চিকিৎসাগত মূল্যায়ন নয়।'))}<form class="task-panel" id="consent-form"><h2>${t('Before we begin','শুরু করার আগে')}</h2><ul class="plain-list"><li>${t('Use sample information. No answers are sent anywhere.','নমুনা তথ্য ব্যবহার করুন। কোনো উত্তর কোথাও পাঠানো হয় না।')}</li><li>${t('You can go back, skip optional examples or leave at any time.','যেকোনো সময় ফিরে যেতে, ঐচ্ছিক নমুনা বাদ দিতে বা বের হতে পারবেন।')}</li><li>${t('Guidance comes from the selected fictional scenario, not your answers.','নির্দেশনা নির্বাচিত কাল্পনিক পরিস্থিতি থেকে আসে, আপনার উত্তর থেকে নয়।')}</li></ul>${field(t('Choose an example to explore','যে উদাহরণটি দেখতে চান'),`<select class="select" id="scenario">${scenarios.map(s=>`<option value="${s[0]}" ${s[0]===scenario?'selected':''}>${t(s[1],s[2])}</option>`).join('')}</select>`)}${shop?alert(`${t('Assisted by','সহায়তায়')}: <strong>${esc(pair(shop.name))}</strong>. ${t('Clear the shared device after use.','ব্যবহার শেষে শেয়ার করা ডিভাইসের তথ্য মুছুন।')}`):''}<label class="check-row"><input class="checkbox" id="demo-consent" type="checkbox" required ${draft.consent?'checked':''}><span>${t('I understand this is a fictional sample and want to continue.','এটি কাল্পনিক নমুনা বুঝে এগোতে চাই।')}</span></label><button class="btn btn-primary" type="submit">${t('Continue to the sample','নমুনায় এগিয়ে যান')}${icon('arrow-right')}</button></form>`;
+ else if(!draft.consent){go('consent');return;}
+ else if(step==='intake'){
+ const questions=[
+ [t('How long has the sample concern lasted?','নমুনায় উদ্বেগটি কতদিন ধরে আছে?'),field(t('Number of days · fictional example','দিনের সংখ্যা · কাল্পনিক উদাহরণ'),`<input class="input" id="duration" name="duration" type="number" min="0" max="365" inputmode="numeric" required value="${esc(draft.duration)}" placeholder="${pathway==='cough'?'21':'3'}">`,t('This value will be shown back to you, not clinically interpreted.','এই তথ্য আপনাকে আবার দেখানো হবে, চিকিৎসাগত ব্যাখ্যা করা হবে না।'))],
+ [t('Has it affected the person’s daily routine?','ব্যক্তির দৈনন্দিন কাজে প্রভাব পড়েছে?'),`<fieldset><legend class="sr-only">${t('Daily routine','দৈনন্দিন কাজ')}</legend><div class="answer-options">${[['yes','Yes','হ্যাঁ'],['no','No','না'],['unknown','Not sure','নিশ্চিত নই']].map(v=>`<label><input class="radio" type="radio" name="impact" value="${v[0]}" ${draft.impact===v[0]?'checked':''} required><span>${t(v[1],v[2])}</span></label>`).join('')}</div></fieldset>`],
+ [t('Where should we look for sample care?','কোন এলাকায় নমুনা সেবা খুঁজব?'),field(t('Broad area','বিস্তৃত এলাকা'),`<select class="select" name="area" required>${areas.map(v=>`<option value="${v[0]}" ${draft.area===v[0]?'selected':''}>${t(v[1],v[2])}</option>`).join('')}</select>`,t('No GPS or home address. Khulna has the fullest sample directory.','জিপিএস বা বাসার ঠিকানা নয়। খুলনায় সবচেয়ে বেশি নমুনা কেন্দ্র আছে।'))]
+ ];
+ body=`${heading(questions[q][0],t(`Question ${q+1} of 3 · fictional information only`,`প্রশ্ন ${q+1}/৩ · শুধু কাল্পনিক তথ্য`))}${scenario==='ai-unavailable'?alert(t('AI is unavailable in this example. Guided questions remain available.','এই নমুনায় এআই পাওয়া যাচ্ছে না। নির্দেশিত প্রশ্নে এগোনো যাবে।')):''}<form class="task-panel" id="intake-form">${questions[q][1]}<div class="button-row"><button class="btn btn-primary" type="submit">${q===2?t('Review the information','তথ্য মিলিয়ে দেখুন'):t('Continue','এগিয়ে যান')}${icon('arrow-right')}</button><button class="btn btn-ghost" type="button" data-back>${icon('arrow-left')}${t('Back','পেছনে')}</button></div><button class="text-button" type="button" data-fill>${t('Use the fictional example','কাল্পনিক উদাহরণ বসান')}</button></form>`;
+ }else if(step==='confirm'){
+ if(!draft.duration||!draft.impact){go('intake');return;}
+ const area=areas.find(v=>v[0]===draft.area);
+ body=`${heading(t('Does this look right?','তথ্য ঠিক আছে তো?'),t('Correct the sample information before continuing. “Not sure” stays unknown.','এগোনোর আগে নমুনা তথ্য ঠিক করে নিন। “নিশ্চিত নই” অজানাই থাকে।'))}<section class="task-panel"><dl class="summary-list"><div><dt>${t('Concern','উদ্বেগ')}</dt><dd>${pair(pathways[pathway])}</dd></div><div><dt>${t('Duration','সময়কাল')}</dt><dd>${esc(draft.duration)} ${t('days','দিন')}</dd></div><div><dt>${t('Daily routine affected','দৈনন্দিন কাজে প্রভাব')}</dt><dd>${draft.impact==='unknown'?t('Not sure · unknown','নিশ্চিত নই · অজানা'):draft.impact==='yes'?t('Yes','হ্যাঁ'):t('No','না')}</dd></div><div><dt>${t('Area','এলাকা')}</dt><dd>${area?t(area[1],area[2]):''}</dd></div></dl><details class="extraction-example"><summary>${t('See a sample language-understanding step','ভাষা বোঝার নমুনা ধাপ দেখুন')}</summary><p>${t('“I have had a cough for three weeks and cannot leave work before evening.”','“আমার তিন সপ্তাহ ধরে কাশি। সন্ধ্যার আগে কাজ থেকে বের হতে পারি না।”')}</p><p>${t('Example extraction: duration = three weeks; timing barrier = evenings; other safety information = unknown. This is predefined text, not an AI request.','নমুনা তথ্য: সময়কাল = তিন সপ্তাহ; সময়ের বাধা = সন্ধ্যা; অন্য নিরাপত্তার তথ্য = অজানা। এটি পূর্বনির্ধারিত লেখা, এআই অনুরোধ নয়।')}</p></details><div class="button-row"><button class="btn btn-primary" data-confirm>${t('Confirm sample information','নমুনা তথ্য নিশ্চিত করুন')}${icon('check')}</button><button class="btn" data-edit>${t('Edit answers','উত্তর বদলান')}</button></div></section>`;
+ }else{
+ if(!draft.confirmed){go('confirm');return;}const urgent=scenario==='urgent';body=`${heading(urgent?t('Urgent help comes first','জরুরি সহায়তা আগে'):t('Your next step is taking shape','আপনার পরের ধাপ স্পষ্ট হচ্ছে'),t('This outcome belongs to the selected fictional scenario. It is not a clinical interpretation of the answers.','এই ফল নির্বাচিত কাল্পনিক পরিস্থিতির অংশ। এটি উত্তরের চিকিৎসাগত ব্যাখ্যা নয়।'))}<section class="guidance-panel ${urgent?'urgent-panel':''}">${urgent?'':careScene('doctors','guidance-care-scene')}${icon(urgent?'life-buoy':'route','large-icon')}<h2>${urgent?t('Leave the ordinary referral flow','সাধারণ রেফারেলের পথ থেকে বের হন'):t('Explore a professional-care example','পেশাদার সেবায় যাওয়ার নমুনা দেখুন')}</h2><p>${urgent?t('This example goes directly to urgent-help information. Do not compare routine appointments or wait for a prototype.','এই নমুনা সরাসরি জরুরি সহায়তার তথ্যে যায়। সাধারণ সময়ের সেবা তুলনা বা নমুনার জন্য অপেক্ষা নয়।'):t('Compare eligible fictional services, see sample costs and hours, and choose a reference that fits the day.','উপযুক্ত কাল্পনিক সেবা, নমুনা খরচ ও সময় তুলনা করে দিনের সঙ্গে মানানসই রেফারেন্স বাছুন।')}</p>${urgent?link('/help?topic=urgent',t('Open urgent help','জরুরি সহায়তা খুলুন'),true,'life-buoy'):`<button class="btn btn-primary" data-facilities>${t('Compare sample services','নমুনা সেবা তুলনা করুন')}${icon('arrow-right')}</button><button class="btn btn-ghost" data-save>${t('Keep guidance in this tab','এই ট্যাবে নির্দেশনা রাখুন')}</button>`}</section>`;
+ }
+ root.innerHTML=`<div class="container task-content">${progress}${body}<p class="task-footnote">${icon('lock-keyhole')}${t('Fictional demonstration. Answers stay in memory; only the sample episode summary is kept.','কাল্পনিক নমুনা। উত্তর মেমরিতে থাকে; শুধু নমুনা সেবাযাত্রার সারাংশ রাখা হয়।')}</p></div>`;
+ if(step==='consent'){
+ $('#scenario',root).onchange=e=>navigate(`/screen?source=${source}${shop?`&pharmacy=${shop.id}`:''}&pathway=${pathway}&scenario=${e.target.value}`);
+ $('#consent-form',root).onsubmit=e=>{e.preventDefault();draft.consent=$('#demo-consent',root).checked;if(draft.consent)go('intake');};
+ }else if(step==='intake'){
+ $('#intake-form',root).onsubmit=e=>{e.preventDefault();const form=new FormData(e.currentTarget);Object.assign(draft,Object.fromEntries(form));go(q===2?'confirm':'intake',q+1);};
+ $('[data-back]',root).onclick=()=>go(q===0?'consent':'intake',q-1);
+ $('[data-fill]',root).onclick=()=>{if(q===0){$('#duration',root).value=pathway==='cough'?'21':'3';}else if(q===1){$('input[value="unknown"]',root).checked=true;}else $('select[name="area"]',root).value='khulna';announce(t('Fictional example added','কাল্পনিক উদাহরণ বসেছে'));};
+ }else if(step==='confirm'){$('[data-confirm]',root).onclick=()=>{draft.confirmed=true;go('guidance');};$('[data-edit]',root).onclick=()=>go('intake');}
+ else if(step==='guidance'&&scenario!=='urgent'){
+ const get=()=>(draft.episodeId?episode(draft.episodeId):null)||(()=>{const ep=createEpisode({pathway,scenario,area:draft.area,source,pharmacy:shop?.id||null});draft.episodeId=ep.id;return ep;})();
+ $('[data-facilities]',root).onclick=()=>navigate(`/facilities?patient=${get().id}`);$('[data-save]',root).onclick=()=>navigate(`/care?patient=${get().id}`);
+ }
 }

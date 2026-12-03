@@ -1,64 +1,68 @@
-<p align="center">
-  <img src="frontend-mockup/favicon.svg" width="64" height="64" alt="Abhash">
-</p>
+# Abhash
 
-<h1 align="center">Abhash</h1>
-<p align="center"><strong>Your next step in care.</strong><br>English / বাংলা · Frontend edition 1.0.0 · MIT</p>
+**Your next step in care. / সেবা পাওয়ার পথে পরের ধাপ।**
 
-Abhash is a bilingual, static frontend mockup for screening, care navigation, and follow-up. Its twelve responsive screens use sample content and browser-local demonstration flows. The approved visual design is preserved.
+A Bangla-first, bilingual static prototype for a connected care journey: confirmed sample intake, suitable-care comparison, portable references, barrier recovery and independent attendance. Version **2.0.0**.
 
-![Abhash desktop interface](frontend-mockup/docs/preview.png)
+![Abhash care-route interface](frontend-mockup/docs/preview.png)
 
-## Get started
+## View the prototype
 
-On Windows, double-click **start-frontend.cmd**, or run it from PowerShell:
+On Windows, double-click **start-frontend.cmd**, or run:
 
 ```powershell
 .\start-frontend.cmd
 ```
 
-Open the URL printed in the terminal, normally **http://127.0.0.1:3000/**. Keep the terminal open; stop with **Ctrl+C**. The launcher locates the frontend independently of your working directory, reuses a healthy preview, and skips ports occupied by other processes. Python 3 is required. There is no package installation, build step, account setup, or environment configuration.
+Open the URL printed in the terminal, normally **http://127.0.0.1:3000/**. Python 3 is required. The launcher works from other directories, reuses a healthy preview and skips occupied ports. Keep the terminal open; stop with **Ctrl+C**.
 
-To start manually from any folder:
+Committed CSS, icons and fonts make viewing independent of npm or runtime CDNs. Use HTTP rather than opening the HTML file directly.
+
+## Explore
+
+- **Home:** choose cough or fever in the teal cover, preview three care steps with changing illustrations and links, then explore the connected sample journey.
+- **Screening:** consent, focused questions, confirmation, optional language-understanding example and scripted guidance.
+- **Find care:** compare fictional services by eligibility, area, hours, fees and illustrative distance.
+- **My Care:** the next action, event history, visit reporting, recovery and optional device saving.
+- **Referral:** readable ID, local QR, saveable instructions and a privacy-aware print layout.
+- **Staff previews:** assisted sessions, separate attendance/evaluation confirmation, programme cohorts and local directory maintenance.
+- **Supporting pages:** scripted help, a paginated medicine reference library, community feedback and privacy information.
+
+The full demonstrations cover **cough and fever**. Dehydration, skin/sensation and child breathing are labeled planned modules. Language choice persists; English is one tap away.
+
+## Prototype boundary
+
+Use fictional details only. Services, names, costs, hours, directory checks, participation and programme outcomes are illustrative. Answers do not run a clinical decision engine. There is no AI service, backend, database, account authentication, booking, SMS, operational referral or real facility verification.
+
+Patient demo summaries stay in the tab by default. Explicit device-saving consent enables local storage for self-use episodes; pharmacy-assisted episodes are excluded. Raw question drafts, chat and file previews remain in memory. Browser storage refusal falls back to memory. A locally created QR reference resolves within its browser; the fixed sample and printed instructions demonstrate portable access without claiming cross-device synchronization.
+
+## Develop the interface
+
+Node.js 24 was used for the development tools. Dependencies are outside the served frontend.
 
 ```powershell
-python -m http.server 3000 --bind 127.0.0.1 --directory "D:\Abhash\frontend-mockup"
+npm ci
+npm run build:css
 ```
 
-Use HTTP serving rather than opening `index.html` directly. If a previous preview is unresponsive, stop it in its terminal, or use the launcher to find an available port.
+For CSS editing, run `npm run watch:css` alongside the static launcher. Edit `tools/ui/styles.css`; its committed output is `frontend-mockup/assets/design.css`. Native JavaScript and view templates require no application bundler.
 
-## Explore the frontend
-
-- **Five concern pathways** with structured questions and fixed guidance.
-- **My Care** with local journey recovery, referral tickets, QR codes, and follow-up.
-- **Pharmacy and public-health views** with populated sample activity.
-- **Medicine Corner and Community** with search, reference cards, and local feedback.
-- **English and Bangla**, responsive layouts, keyboard navigation, and reduced-motion support.
-- **Companion and account previews** with scripted conversation and temporary media controls.
-
-All application behavior runs in the browser. Sample data are fictional; accounts, attendance, and chat are interface previews. This edition contains no application backend, database integration, or AI implementation. Health content is for interface evaluation and is not a clinically validated service.
-
-## Check before committing
-
-From the repository root:
+## Verify
 
 ```powershell
 python tools/check_frontend.py
-git status --short
+npm test
 git diff --check
 ```
 
-The checker verifies the static file structure, local assets, module references, branding, date cutoff, and absence of application packages or service implementations. Browser verification and prototype limits are documented in [the verification record](frontend-mockup/docs/VERIFICATION.md).
+Browser tests use installed Google Chrome and a temporary localhost server. If Chrome is unavailable, install a supported browser or adjust the local Playwright channel. The suite covers bilingual layouts, care/referral state transitions, no-match and urgent examples, privacy, directory changes, printing and automated accessibility checks.
 
-Review the files, then stage and commit them yourself. No commit or push is performed by the project tools.
+## Design and provenance
 
-## Project guide
+The approved direction is recorded in [DESIGN.md](DESIGN.md); product boundaries are in [PRODUCT.md](PRODUCT.md). The internal master document informed the specification and remains separate from the public frontend and submission artifacts.
 
-| Resource | Contents |
-| --- | --- |
-| [Frontend guide](frontend-mockup/README.md) | Commands, screen links, sample journeys, hosting, and checks |
-| [Verification record](frontend-mockup/docs/VERIFICATION.md) | Browser checks and prototype limits |
-| [Changelog](CHANGELOG.md) | Initial 1.0.0 release |
-| [License](LICENSE) | MIT terms |
+The redesign was authored with OpenAI Codex, using the installed Impeccable, daisyUI, Web Design Guidelines and Playwright skills. daisyUI and Tailwind compile the CSS. Lucide supplies local SVG icons; Google Fonts supplies self-hosted Manrope and Noto Sans Bengali. Eight distinct local Storyset Amico SVG scenes support the care journey, with blue/jade accents and unchanged skin tones. A medical pattern at 15% opacity, very light paper grain and illustrated journey stages replace the earlier repeated-image treatment. Storyset is credited in the shared footer; its assets have a separate license. Magic UI's animated-path source was inspected as a reference; no React/Motion component was installed or copied. No new AI-generated raster image or video is used.
 
-Source lives in `frontend-mockup/`: HTML views, CSS, native JavaScript, and visual assets. It has no application packages, backend, database code, or AI integration. Map areas are static previews. Camera QR scanning depends on browser support; manual referral-ID entry is available.
+See [third-party attribution](frontend-mockup/docs/ATTRIBUTION.md) and [verification](frontend-mockup/docs/VERIFICATION.md). Existing unused healthcare artwork is retained but not loaded by the redesigned pages. The medicine catalogue preserves earlier reference text and is not clinically validated.
+
+No commit, push or deployment is performed by the launcher or checks. Project code remains under the root MIT license; third-party assets retain their licenses.

@@ -1,174 +1,55 @@
-import { $, $$, loadView, localize, copy, paragraph, on, state, persist, activeCare, addReferral, referralFor, fillReferences, navigate } from './core.js';
-import { content } from './content.js';
-import { facility, area, ranked, fillPlace, mapControls, pharmacy } from './places.js';
-import { qrImage } from './qr-code.js';
-import { scanner } from './media.js';
+import {careScene} from './illustrations.js';
+import {$,$$,t,icon,link,heading,alert,field,empty,esc,pair,fmt,when,state,persist,episode,referral,activeReferral,createEpisode,issueReferral,event as recordEvent,confirmAttendance,markReported,markBlocked,badge,statusText,navigate,saveConsent,hasLegacy,confirmDialog,resetDemo,copyText,download,announce} from './core.js';
+import {pathways,barriers} from './content.js';
+import {facility,allFacilities,hours,areaName} from './places.js';
+import {qrImage} from './qr-code.js';
+import {scanner} from './media.js';
 
-const barrierActions = ['PLAN_SUITABLE_TIME','SHOW_ANOTHER_CENTRE','EXPLAIN_EVALUATION','PRIVACY_AND_SUPPORT','SEEK_TRANSPORT_SUPPORT','EXPLAIN_WHY_EVALUATION_MATTERS','HUMAN_SUPPORT'];
-const statusLabels = {PENDING:['Pending','অপেক্ষমাণ'],FOLLOW_UP:['Follow-up needed','ফলো-আপ প্রয়োজন'],COMPLETED:['Completed','সম্পন্ন']};
-function updateStatus(root, referral) {
-  if (!referral) return;
-  const [en, bn] = statusLabels[referral.status];
-  const pill = $('.ticket-header .status-pill,.verification-result .card-heading-row .status-pill', root);
-  if (pill) { pill.className = `status-pill status-${referral.status === 'COMPLETED' ? 'success' : referral.status === 'FOLLOW_UP' ? 'warning' : 'neutral'}`; copy($('[data-en]', pill), en, bn); }
-  copy($('[data-summary="referral"] > strong', root), en, bn);
-  const status = $$('.referral-detail-list dd', root).at(-1);
-  copy(status, `${en} (${referral.status})`, `${bn} (${referral.status})`);
+function timeline(ep){const events=state().events.filter(e=>e.episodeId===ep.id);return `<ol class="timeline timeline-vertical timeline-compact care-timeline">${events.map((e,i)=>`<li>${i?'<hr>':''}<div class="timeline-middle">${icon(e.type==='attendance_verified'?'circle-check':'check')}</div><div class="timeline-end"><strong>${esc(statusText(e.type))}</strong><time datetime="${e.at}">${when(e.at)}</time>${e.referralId?`<small>${esc(e.referralId)}</small>`:''}</div>${i<events.length-1?'<hr>':''}</li>`).join('')}</ol>`;}
+const careLink=ep=>`/care?patient=${ep.id}`;
+function removeEpisode(ep){const s=state();s.episodes=s.episodes.filter(e=>e.id!==ep.id);s.referrals=s.referrals.filter(r=>r.episodeId!==ep.id);s.events=s.events.filter(e=>e.episodeId!==ep.id);s.active=s.episodes.at(-1)?.id||null;persist();navigate('/care');}
+export function care(root,url){
+ const ep=episode(url.searchParams.get('patient'));const tab=['timeline','support'].includes(url.searchParams.get('tab'))?url.searchParams.get('tab'):'overview';
+ if(!ep){root.innerHTML=`<div class="container page-content">${heading(t('Pick up your care journey','আপনার সেবাযাত্রায় ফিরে আসুন'),t('Open a fictional episode from this browser, or start a new example.','এই ব্রাউজারের কাল্পনিক সেবাযাত্রা খুলুন বা নতুন উদাহরণ শুরু করুন।'))}<div class="care-entry-grid"><section class="task-panel"><h2>${t('Have a care reference?','সেবা আইডি আছে?')}</h2><form id="care-lookup">${field(t('Care ID saved in this browser','এই ব্রাউজারে রাখা সেবা আইডি'),'<input class="input" name="careId" autocomplete="off" spellcheck="false" placeholder="ABHASH-CARE-XXXXXXXX" required>')}<button class="btn btn-primary" type="submit">${t('Open My Care','আমার সেবা খুলুন')}${icon('arrow-right')}</button><p data-lookup-error role="alert"></p></form></section><section class="care-start">${careScene('online-doctor','care-start-scene')}<h2>${t('Every journey starts somewhere','প্রতিটি যাত্রার একটি শুরু আছে')}</h2><p>${t('No account or phone number is needed. Try a fictional check and keep its reference in this tab.','অ্যাকাউন্ট বা ফোন নম্বর লাগে না। কাল্পনিক যাচাই করে রেফারেন্স এই ট্যাবে রাখুন।')}</p>${link('/screen?source=self',t('Start a sample check','নমুনা যাচাই শুরু'),false)}${state().episodes.length?`<h3>${t('Recent sample episodes','সাম্প্রতিক নমুনা সেবাযাত্রা')}</h3>${state().episodes.slice(-4).reverse().map(e=>`<a class="episode-link" href="#${careLink(e)}"><span>${pair(pathways[e.pathway])}</span><small>${esc(e.id)}</small>${icon('arrow-right')}</a>`).join('')}`:''}</section></div>${hasLegacy()?alert(t('An earlier demo copy exists. It is not silently converted into confirmed events. You can clear old and current demo data below.','আগের নমুনার কপি আছে। তা থেকে নিশ্চিত ঘটনা তৈরি করা হয়নি। নিচে আগের ও বর্তমান নমুনার তথ্য মুছতে পারবেন।')):''}<button class="text-button" data-reset>${t('Clear old / current demonstration data','আগের / বর্তমান নমুনার তথ্য মুছুন')}</button></div>`;
+ $('#care-lookup',root).onsubmit=e=>{e.preventDefault();const value=new FormData(e.currentTarget).get('careId').trim().toUpperCase();const found=state().episodes.find(e=>e.id===value);if(found){state().active=found.id;persist();navigate(careLink(found));}else $('[data-lookup-error]',root).textContent=t('This browser has no episode with that ID. Check the code or start a sample check.','এই ব্রাউজারে এই আইডির তথ্য নেই। কোড মিলিয়ে দেখুন বা নমুনা যাচাই শুরু করুন।');};
+ $('[data-reset]',root).onclick=()=>confirmDialog(t('Clear demonstration data?','নমুনার তথ্য মুছবেন?'),t('This removes old and current fictional browser copies.','ব্রাউজারের আগের ও বর্তমান কাল্পনিক কপি মুছে যাবে।'),t('Clear demo','নমুনা মুছুন'),()=>{resetDemo();navigate('/care');});return;}
+ const ref=activeReferral(ep),place=facility(ref?.facilityId);const base=careLink(ep);const status=ep.withdrawn?'declined':ref?.status||'intake_confirmed';
+ const primary=ref?.status==='cancelled'?link(`/facilities?patient=${ep.id}`,t('Choose another sample service','অন্য নমুনা সেবা বাছুন'),true):ep.withdrawn?link('/help',t('Read available support','সহায়তার তথ্য পড়ুন'),true):ref?.evaluation==='unavailable'?link(`${base}&tab=support`,t('Find another suitable service','অন্য উপযুক্ত সেবা খুঁজুন'),true,'route'):ref?.status==='blocked'?link(`${base}&tab=support`,t('Find another way','বিকল্প পথ খুঁজুন'),true,'route'):ref?link(`/referral?token=${ref.token}`,t('Open my reference','আমার রেফারেন্স খুলুন'),true,'qr-code'):link(`/facilities?patient=${ep.id}`,t('Compare sample services','নমুনা সেবা তুলনা করুন'),true);
+ let content='';
+ if(tab==='timeline')content=`<section class="panel"><h2>${t('A history that stays connected','সংযুক্ত থাকা একটি ইতিহাস')}</h2><p>${t('A replacement reference stays in this episode. Earlier events are retained.','রেফারেন্স বদলালেও একই সেবাযাত্রায় থাকে। আগের ঘটনাও রয়ে যায়।')}</p>${timeline(ep)}</section>`;
+ else if(tab==='support')content=support(ep);
+ else content=`<div class="care-overview"><section class="panel"><h2>${t('The journey so far','এ পর্যন্ত সেবাযাত্রা')}</h2>${timeline(ep)}</section><section class="care-details"><h2>${t('Useful details, in one place','দরকারি তথ্য, এক জায়গায়')}</h2><dl class="summary-list"><div><dt>${t('Sample concern','নমুনা উদ্বেগ')}</dt><dd>${pair(pathways[ep.pathway])}</dd></div><div><dt>${t('Area','এলাকা')}</dt><dd>${areaName(ep.area)}</dd></div><div><dt>${t('Chosen destination','বেছে নেওয়া কেন্দ্র')}</dt><dd>${place?esc(pair(place.name)):t('Not chosen yet','এখনো বাছাই হয়নি')}</dd></div><div><dt>${t('Evaluation','মূল্যায়ন')}</dt><dd>${ref?.evaluation==='unavailable'?t('Service unavailable; attendance is separate','সেবা নেই; উপস্থিতি আলাদা'):ref?.evaluation==='started'?t('Separately recorded in demo','নমুনায় আলাদাভাবে নথিভুক্ত'):t('Not recorded','নথিভুক্ত হয়নি')}</dd></div></dl>${ref&&['awaiting','blocked','self-reported'].includes(ref.status)&&!ep.withdrawn?`<div class="button-stack"><button class="btn" data-reported>${t('I attended · report only','আমি গিয়েছি · শুধু জানাচ্ছি')}${icon('check')}</button>${link(`${base}&tab=support`,t('I need help with the visit','যেতে সহায়তা চাই'),false,'hand-heart')}</div>`:''}${ref?.status==='verified'?alert(t('Attendance is confirmed. Follow the facility’s instructions. A diagnosis, test result or recovery is not implied.','উপস্থিতি নিশ্চিত। কেন্দ্রের নির্দেশনা অনুসরণ করুন। এতে রোগ নির্ণয়, পরীক্ষার ফল বা সুস্থতা বোঝায় না।'),'success'):''}</section></div>`;
+ root.innerHTML=`<div class="container page-content">${heading(t('Your next step, clearly','আপনার পরের ধাপ, স্পষ্টভাবে'),`${t('Sample care episode','নমুনা সেবাযাত্রা')} · <span class="reference-id">${esc(ep.id)}</span>`,link('/assistant?context=care',t('Help with this journey','এই যাত্রায় সহায়তা'),false,'message-circle'))}<section class="next-action"><div><div class="next-action-status">${badge(status)}</div><h2>${ep.withdrawn?t('You decide what happens next','পরের ধাপ আপনার সিদ্ধান্ত'):ref?.status==='verified'?t('You reached the care facility','আপনি সেবাকেন্দ্রে পৌঁছেছেন'):ref?.status==='self-reported'?t('Your visit is reported, not yet confirmed','যাওয়ার কথা জানানো হয়েছে, নিশ্চিতকরণ বাকি'):ref?.status==='blocked'?t('Let’s make a practical new plan','এবার উপযোগী নতুন পরিকল্পনা করি'):ref?t('Keep your reference ready','আপনার রেফারেন্স প্রস্তুত রাখুন'):t('Choose the service that fits','মানানসই সেবাটি বাছুন')}</h2><p>${ref?.status==='self-reported'?t('Only the receiving facility can independently confirm attendance. In this prototype that action is simulated.','শুধু গ্রহণকারী কেন্দ্র স্বাধীনভাবে উপস্থিতি নিশ্চিত করতে পারে। এই নমুনায় তা সিমুলেশন।'):t('One continuing episode, even if your destination changes.','কেন্দ্র বদলালেও সেবাযাত্রা একটিই থাকে।')}</p>${primary}</div><div class="next-action-route" aria-hidden="true">${careScene('hospital-patient','next-action-people')}</div></section><nav class="tabs tabs-border page-tabs" aria-label="${t('Care sections','সেবার অংশ')}">${[['overview','Overview','সারাংশ'],['timeline','Timeline','ঘটনাক্রম'],['support','Visit support','যাওয়ার সহায়তা']].map(v=>`<a class="tab ${tab===v[0]?'tab-active':''}" href="#${base}&tab=${v[0]}" ${tab===v[0]?'aria-current="page"':''}>${t(v[1],v[2])}</a>`).join('')}</nav>${content}${ep.source!=="pharmacy"?`<section class="reminder-preference"><label class="check-row"><input class="checkbox" type="checkbox" data-reminder ${ep.reminder?"checked":""} ${ep.withdrawn?"disabled":""}><span>${t("Preview a neutral follow-up reminder","নিরপেক্ষ ফলো-আপ বার্তার নমুনা দেখুন")}</span></label><p class="helper-text" data-reminder-preview>${ep.reminder?t("Sample: Your saved reference is ready to review. No message is scheduled or sent.","নমুনা: আপনার রাখা রেফারেন্স দেখে নিতে পারেন। কোনো বার্তা নির্ধারণ বা পাঠানো হয় না।"):t("Optional preference preview only. No phone number, message or notification service.","শুধু ঐচ্ছিক পছন্দের নমুনা। ফোন নম্বর, বার্তা বা নোটিফিকেশন সেবা নেই।")}</p></section>`:""}<section class="session-controls"><div><h2>${ep.source==='pharmacy'?t('Leave the shared device clear','শেয়ার করা ডিভাইস খালি রাখুন'):t('Keep this journey on your terms','নিজের পছন্দে সেবাযাত্রা রাখুন')}</h2><p>${t('Only fictional summary data is stored. No phone number or account is needed.','শুধু কাল্পনিক সারাংশ রাখা হয়। ফোন নম্বর বা অ্যাকাউন্ট লাগে না।')}</p></div>${ep.source!=='pharmacy'?`<label class="check-row"><input type="checkbox" class="toggle" data-save-device ${state().consent?'checked':''}><span>${t('Save on this device','এই ডিভাইসে রাখুন')}</span></label>`:''}<button class="btn btn-outline" data-clear-episode>${icon('trash-2')}${ep.source==='pharmacy'?t('Finish & clear this session','শেষ করে সেশন মুছুন'):t('Remove this browser copy','এই ব্রাউজারের কপি মুছুন')}</button></section></div>`;
+ $('[data-save-device]',root)?.addEventListener('change',e=>{saveConsent(e.target.checked);announce(t('Saving preference updated','সংরক্ষণের পছন্দ বদলেছে'));});
+ $('[data-reminder]',root)?.addEventListener('change',e=>{ep.reminder=e.target.checked;persist();$('[data-reminder-preview]',root).textContent=ep.reminder?t('Sample: Your saved reference is ready to review. No message is scheduled or sent.','নমুনা: আপনার রাখা রেফারেন্স দেখে নিতে পারেন। কোনো বার্তা নির্ধারণ বা পাঠানো হয় না।'):t('Optional preview disabled.','ঐচ্ছিক নমুনা বন্ধ।');});
+ $('[data-clear-episode]',root).onclick=()=>confirmDialog(t('Remove this sample episode?','এই নমুনা সেবাযাত্রা মুছবেন?'),t('Its references and event history will also be removed from this browser. A printed copy is unaffected.','এই ব্রাউজার থেকে এর রেফারেন্স ও ঘটনাক্রমও মুছবে। প্রিন্ট করা কপি থাকবে।'),t('Remove copy','কপি মুছুন'),()=>removeEpisode(ep));
+ $('[data-reported]',root)?.addEventListener('click',()=>{markReported(ep);navigate(base);});
+ if(tab==='support')bindSupport(root,ep);
 }
 
-export function refreshQR(root = document) {
-  $$('img[data-qr-value]', root).forEach(image => {
-    const shop = image.closest('.pharmacy-qr-card')?.querySelector('code')?.textContent;
-    const href = shop ? `#/screen?source=pharmacy&pharmacy=${encodeURIComponent(shop)}` : image.dataset.link;
-    if (!href) return;
-    const value = new URL(href, location.href).href;
-    try { image.src = qrImage(value); image.dataset.qrValue = value; }
-    catch { image.src = qrImage(image.dataset.reference || shop); image.dataset.qrValue = image.dataset.reference || shop; }
-  });
+function support(ep){
+ if(ep.withdrawn)return empty(t('Optional follow-up has stopped','ঐচ্ছিক ফলো-আপ বন্ধ'),t('Your choice is respected. Your reference and ordinary access to care remain separate from optional contact.','আপনার সিদ্ধান্তকে সম্মান করা হয়। রেফারেন্স ও স্বাভাবিক সেবা নেওয়া ঐচ্ছিক যোগাযোগ থেকে আলাদা।'),link('/help',t('Read support information','সহায়তার তথ্য পড়ুন')));
+ if(!ep.barrier)return `<section class="task-panel"><h2>${t('What got in the way?','কী কারণে যেতে বাধা হলো?')}</h2><p>${t('No blame. Choose one sample barrier and explore a practical response.','দোষারোপ নয়। একটি নমুনা বাধা বেছে উপযোগী সহায়তা দেখুন।')}</p><form id="barrier-form"><fieldset><legend class="sr-only">${t('Reason for a blocked visit','যেতে বাধার কারণ')}</legend><div class="answer-options barrier-options">${barriers.map(b=>`<label><input class="radio" type="radio" name="barrier" value="${b[0]}" required><span>${t(b[1],b[2])}</span></label>`).join('')}</div></fieldset><button class="btn btn-primary" type="submit">${t('Find the next step','পরের ধাপ খুঁজুন')}${icon('arrow-right')}</button></form></section>`;
+ const b=barriers.find(b=>b[0]===ep.barrier);return `<section class="task-panel"><h2>${ep.rechecked?t('A plan that fits better','আরও মানানসই একটি পরিকল্পনা'):t('First, check what has changed','আগে দেখুন কী বদলেছে')}</h2><p>${t('Your reported barrier','আপনার জানানো বাধা')}: <strong>${b?t(b[1],b[2]):''}</strong></p>${!ep.rechecked?`<p>${t('In a real service, worsening or delayed concerns need the approved safety recheck. This screen only demonstrates that step.','বাস্তব সেবায় উদ্বেগ বাড়লে বা দেরি হলে অনুমোদিত নিরাপত্তা যাচাই প্রয়োজন। এই স্ক্রিন শুধু ধাপটি দেখায়।')}</p><div class="button-stack">${link('/help?topic=urgent',t('Changed / urgent concern','উদ্বেগ বদলেছে / জরুরি'),false,'life-buoy')}<button class="btn btn-primary" data-rechecked>${t('Continue the non-urgent sample','জরুরি নয় এমন নমুনায় এগোন')} ${icon('arrow-right')}</button></div>`:`<p>${ep.barrier==='work'?t('Compare sample services with hours after 17:00. Choose an eligible alternative and keep the same care episode.','বিকেল ৫টার পর সময় আছে এমন নমুনা সেবা তুলনা করুন। উপযুক্ত বিকল্প বাছলেও একই সেবাযাত্রা থাকবে।'):ep.barrier==='cost'?t('Compare sample services with no service fee. Travel and other costs remain unknown; no subsidy is promised.','সেবা ফি নেই এমন নমুনা কেন্দ্র তুলনা করুন। যাতায়াত ও অন্য খরচ অজানা; ভর্তুকির প্রতিশ্রুতি নেই।'):ep.barrier==='unavailable'?t('The original service is blocked. Compare another eligible sample destination; the original reference will remain in the history.','আগের সেবা পাওয়া যাচ্ছে না। অন্য উপযুক্ত নমুনা কেন্দ্র তুলনা করুন; আগের রেফারেন্স ইতিহাসে থাকবে।'):t('Explore another suitable service or read the privacy and support information. Transport funding and human support are not claimed.','অন্য উপযুক্ত কেন্দ্র দেখুন বা গোপনীয়তা ও সহায়তার তথ্য পড়ুন। যাতায়াতের অর্থ বা মানবিক সহায়তা দাবি করা হয় না।')}</p>${link(ep.barrier==='fear'||ep.barrier==='other'?'/help':`/facilities?patient=${ep.id}${ep.barrier==='work'?'&evening=1':ep.barrier==='cost'?'&free=1':''}`,t('Explore suitable support','উপযোগী সহায়তা দেখুন'),true,'route')}`}<div class="support-secondary"><button class="text-button" data-change-barrier>${t('Change the reason','কারণ বদলান')}</button><button class="text-button" data-decline>${t('Stop optional follow-up','ঐচ্ছিক ফলো-আপ বন্ধ করুন')}</button></div></section>`;
+}
+function bindSupport(root,ep){$('#barrier-form',root)?.addEventListener('submit',e=>{e.preventDefault();markBlocked(ep,new FormData(e.currentTarget).get('barrier'));ep.rechecked=false;persist();navigate(`${careLink(ep)}&tab=support`);});$('[data-rechecked]',root)?.addEventListener('click',()=>{ep.rechecked=true;persist();navigate(`${careLink(ep)}&tab=support`);});$('[data-change-barrier]',root)?.addEventListener('click',()=>{ep.barrier=null;ep.rechecked=false;persist();navigate(`${careLink(ep)}&tab=support`);});$('[data-decline]',root)?.addEventListener('click',()=>{ep.withdrawn=true;ep.reminder=false;const r=activeReferral(ep);if(r&&!['verified','replaced','cancelled'].includes(r.status))r.status='declined';recordEvent(ep,'followup_declined',r);navigate(`${careLink(ep)}&tab=support`);});}
+
+function sampleReference(){let ep=state().episodes.find(e=>e.sample);if(!ep){ep=createEpisode({pathway:'cough'});ep.sample=true;const r=issueReferral(ep,'sample-river');r.token='sample-cough-reference';persist();}return activeReferral(ep);}
+export function referralView(root,url){let ref;if(url.searchParams.has('sample')||url.searchParams.get('token')==='sample-cough-reference')ref=sampleReference();else ref=referral(url.searchParams.get('token'))||(!url.searchParams.has('token')?activeReferral(episode()):null);
+ if(!ref){root.innerHTML=`<div class="container page-content narrow">${heading(t('Find your reference','আপনার রেফারেন্স খুঁজুন'))}${empty(t('No reference is open','কোনো রেফারেন্স খোলা নেই'),t('Open a reference from My Care in the browser where it was created, or explore the portable sample.','যে ব্রাউজারে তৈরি হয়েছে, তার আমার সেবা থেকে খুলুন বা প্রিন্টযোগ্য নমুনা দেখুন।'),`${link('/care',t('Open My Care','আমার সেবা খুলুন'),true)}${link('/referral?sample=1',t('View sample reference','নমুনা রেফারেন্স দেখুন'))}`)}</div>`;return;}
+ const ep=episode(ref.episodeId),f=facility(ref.facilityId);let value=new URL(`#/referral?token=${ref.token}`,location.href).href;let image;try{image=qrImage(value);}catch{value=ref.id;image=qrImage(value);}
+ root.classList.add('referral-page');root.innerHTML=`<div class="container page-content referral-content">${heading(t('Your reference. Ready to go.','আপনার রেফারেন্স। সঙ্গে নেওয়ার জন্য প্রস্তুত।'),t('Fictional referral · not a booking, diagnosis or guarantee of service.','কাল্পনিক রেফারেল · বুকিং, রোগ নির্ণয় বা সেবার নিশ্চয়তা নয়।'))}<div class="referral-layout"><section class="reference-ticket"><div class="ticket-brand"><span class="ticket-brand-lockup"><img src="./assets/brand/abhash-logo.png" width="48" height="36" alt="" decoding="async"><strong>Abhash.</strong></span>${badge(ref.status)}</div><div class="reference-qr"><img src="${image}" width="232" height="232" alt="${t('QR for this fictional reference','এই কাল্পনিক রেফারেন্সের কিউআর')}"></div><p class="reference-id" data-reference-id>${esc(ref.id)}</p><h2>${esc(pair(f.name))}</h2><p>${esc(pair(f.address))}</p><dl class="summary-list"><div><dt>${t('Sample hours','নমুনা সময়')}</dt><dd>${hours(f)}</dd></div><div><dt>${t('Status','অবস্থা')}</dt><dd>${statusText(ref.status)}</dd></div><div class="print-concern"><dt>${t('Sample pathway','নমুনা সেবার পথ')}</dt><dd>${pair(pathways[ep.pathway])}</dd></div></dl><p class="ticket-privacy">${icon('shield-check')}${t('The QR contains only a fictional reference. No name, phone number or answers.','কিউআরে শুধু কাল্পনিক রেফারেন্স থাকে। নাম, ফোন নম্বর বা উত্তর নয়।')}</p><p class="print-only">${t('Fictional example. Confirm real service hours and availability before travel.','কাল্পনিক উদাহরণ। বাস্তবে যাওয়ার আগে সেবার সময় ও প্রাপ্যতা নিশ্চিত করুন।')}</p></section><aside class="reference-actions"><h2>${t('Keep it your way','আপনার সুবিধামতো রাখুন')}</h2><div class="button-stack"><button class="btn btn-primary" data-print>${icon('printer')}${t('Print the reference','রেফারেন্স প্রিন্ট করুন')}</button><button class="btn" data-download>${icon('download')}${t('Save readable instructions','পড়ার নির্দেশনা সেভ করুন')}</button><button class="btn" data-copy>${icon('copy')}${t('Copy reference ID','রেফারেন্স আইডি কপি')}</button></div><label class="check-row"><input class="checkbox" type="checkbox" data-private-print checked><span>${t('Hide concern on printed slip','প্রিন্টের স্লিপে উদ্বেগের নাম লুকান')}</span></label><ol class="instruction-list"><li>${t('Keep the readable ID or printed slip.','লেখা আইডি বা প্রিন্ট করা স্লিপ রাখুন।')}</li><li>${t('Confirm the real service before travelling. These are sample details.','যাওয়ার আগে বাস্তব সেবা নিশ্চিত করুন। এখানে নমুনা তথ্য রয়েছে।')}</li><li>${t('Attendance is confirmed by the receiving facility, separately from evaluation.','গ্রহণকারী কেন্দ্র উপস্থিতি নিশ্চিত করে, মূল্যায়ন থেকে আলাদাভাবে।')}</li></ol>${["awaiting","self-reported","blocked"].includes(ref.status)?`<button class="text-button" data-cancel-reference>${t("Cancel this sample reference","এই নমুনা রেফারেন্স বাতিল করুন")}</button>`:""}${link(careLink(ep),t('Return to My Care','আমার সেবায় ফিরুন'),false,'arrow-left')}${link(`/verify?reference=${ref.id}`,t('Explore facility confirmation','কেন্দ্রের নিশ্চিতকরণ দেখুন'),false,'clipboard-check')}</aside></div></div>`;
+ root.classList.add('private-print');$('[data-cancel-reference]',root)?.addEventListener('click',()=>confirmDialog(t('Cancel this sample reference?','নমুনা রেফারেন্স বাতিল করবেন?'),t('Its history remains. You can choose another eligible sample service within this episode.','ইতিহাস থাকবে। একই সেবাযাত্রায় অন্য উপযুক্ত নমুনা সেবা বাছতে পারবেন।'),t('Cancel reference','রেফারেন্স বাতিল'),()=>{ref.status='cancelled';recordEvent(ep,'referral_cancelled',ref);navigate(careLink(ep));}));$('[data-private-print]',root).onchange=e=>root.classList.toggle('private-print',e.target.checked);$('[data-print]',root).onclick=()=>window.print();$('[data-copy]',root).onclick=()=>copyText(ref.id);$('[data-download]',root).onclick=()=>download(`${ref.id}.txt`,`${t('ABHASH FICTIONAL REFERENCE','আভাস কাল্পনিক রেফারেন্স')}\n${ref.id}\n${pair(f.name)}\n${pair(f.address)}\n${hours(f)}\n${statusText(ref.status)}\n${t('Not a booking. These details are fictional. Confirm real service availability before travel.','বুকিং নয়। এই তথ্য কাল্পনিক। বাস্তবে যাওয়ার আগে সেবা নিশ্চিত করুন।')}`);
 }
 
-export async function careView(url) {
-  const record = activeCare(url.searchParams.get('patient'));
-  if (!record) return loadView('care');
-  const referral = referralFor(record);
-  const prefix = referral?.status === 'COMPLETED' ? 'care-completed-' : referral ? 'care-pending-' : 'care-';
-  const fragment = await loadView('care', `${prefix}${record.outcome}-${record.concern}`);
-  fillReferences(fragment, record, referral); fillPlace(fragment, record); updateStatus(fragment, referral);
-  if (record.source === 'pharmacy') {
-    const shop = pharmacy(record.pharmacy);
-    const pill = $('.care-identity-side .status-pill [data-en]',fragment);
-    if (shop) copy(pill,`Pharmacy session — ${shop.name.en}`,`ফার্মেসি সেশন — ${shop.name.bn}`);
-    copy($('.care-session-card h2',fragment),'Shared-device session','শেয়ার করা ডিভাইসের সেশন');
-    copy($('.care-session-card > p',fragment),'When finished, clear the browser copy from the pharmacy device so the next person cannot see it.','কাজ শেষ হলে ফার্মেসির ডিভাইস থেকে ব্রাউজার কপিটি মুছে দিন, যাতে পরের ব্যক্তি তা দেখতে না পান।');
-  }
-  return fragment;
-}
-
-export function care(root, url) {
-  const record = activeCare(url.searchParams.get('patient'));
-  const lookup = $('.care-lookup-form', root);
-  if (lookup) {
-    lookup.addEventListener('submit', event => {
-      event.preventDefault(); const value = $('input', lookup).value.trim().toUpperCase();
-      const found = state().care.find(item => item.id === value || item.phone === value);
-      if (found) { state().active = found.id; persist(); navigate(`/care?patient=${found.id}`); }
-      else paragraph(lookup, 'No care information was found on this device. Check the ID or start a screening.', 'এই ডিভাইসে সেবার তথ্য পাওয়া যায়নি। আইডি দেখুন অথবা স্ক্রিনিং শুরু করুন।', 'care-form-error', 'alert');
-    }); return;
-  }
-  if (!record) return;
-  const referral = referralFor(record);
-  const feedback = (en, bn) => paragraph($('.care-feedback-region', root), en, bn, 'care-feedback');
-  function continueReferral() { const referral = addReferral(record); navigate(`/referral?token=${referral.token}`); }
-  on(root, '[data-action="continue-referral"],.next-action-card > button', 'click', continueReferral);
-  on(root, '[data-action="check-referral"]', 'click', () => {
-    const status = referralFor(record)?.status;
-    feedback(status ? `Current referral status: ${statusLabels[status][0]}.` : 'No referral has been created.', status ? `বর্তমান রেফারেল অবস্থা: ${statusLabels[status][1]}।` : 'এখনো রেফারেল তৈরি হয়নি।');
-  });
-  on(root, '[data-action="explain-next"]', 'click', () => feedback($('.next-action-card p', root).textContent, $('.next-action-card p [data-bn]', root)?.dataset.bn || 'পেশাদার স্বাস্থ্যকর্মীর পরামর্শ নিন।'));
-  on(root, '[data-action="clear-care"]', 'click', () => {
-    state().care = state().care.filter(item => item.id !== record.id); state().active = null; persist();
-    navigate('/care?cleared=1');
-  });
-  const phoneForm = $('.care-phone-form', root);
-  if (phoneForm) {
-    $('input', phoneForm).value = record.phone || '';
-    phoneForm.addEventListener('submit', event => {
-      event.preventDefault(); const value = $('input', phoneForm).value.trim();
-      if (!/^01\d{9}$/.test(value)) { paragraph(phoneForm, 'Enter an 11-digit sample mobile number starting with 01.', '০১ দিয়ে শুরু ১১ সংখ্যার নমুনা মোবাইল নম্বর লিখুন।', 'care-form-error', 'alert'); return; }
-      record.phone = value; persist(); paragraph(phoneForm, 'Sample number saved in this browser.', 'নমুনা নম্বর এই ব্রাউজারে সংরক্ষিত হয়েছে।', 'helper-text');
-    });
-  }
-  let centreVisible = false;
-  async function showCentres() {
-    centreVisible = !centreVisible;
-    const button = $('[data-action="view-centre"]', root); button.setAttribute('aria-expanded', String(centreVisible)); button.classList.toggle('care-action-active', centreVisible);
-    $('#care-centre-panel', root)?.remove(); if (!centreVisible) return;
-    const fragment = await loadView('care', 'care-centres');
-    if (!root.isConnected) return;
-    const panel = $('#care-centre-panel', fragment);
-    const places = ranked(record.area), chosen = facility(record.centre);
-    copy($('.card-heading-row h2', panel), area(record.area).label.en, area(record.area).label.bn);
-    function showSelected() {
-      const selected = facility(record.centre);
-      copy($('.selected-centre-details h3', panel), selected.name.en, selected.name.bn);
-      const details = $$('.selected-centre-details dd', panel);
-      [selected.area,selected.district,selected.services[record.concern]].forEach((label,index) => copy(details[index],label.en,label.bn));
-      $$('.centre-rank-option', panel).forEach(button => button.classList.toggle('centre-rank-option-selected', button.dataset.centre === selected.id));
-      $('#care-centre', panel).value = selected.id;
-    }
-    const rankList = $('.centre-rank-list', panel), rankTemplate = $('.centre-rank-option', panel).cloneNode(true);
-    rankList.replaceChildren();
-    places.slice(0,6).forEach(({place,km},index) => {
-      const button = rankTemplate.cloneNode(true); button.dataset.rank = index + 1; button.dataset.centre = place.id; button.disabled = Boolean(referral); $('svg', button)?.remove();
-      $('.centre-rank-number', button).textContent = index + 1; copy($('strong', button),place.name.en,place.name.bn); copy($('small', button),`${place.area.en} · about ~${km.toFixed(1)} km`,`${place.area.bn} · আনুমানিক ~${km.toFixed(1)} কিমি`);
-      button.addEventListener('click', () => { record.centre = place.id; persist(); fillPlace(root,record); showSelected(); }); rankList.append(button);
-    });
-    const select = $('#care-centre', panel); select.replaceChildren(); select.disabled = Boolean(referral);
-    places.forEach(({place,km}) => { const option = document.createElement('option'); option.value = place.id; copy(option,`${place.name.en} — ${place.area.en} (~${km.toFixed(1)} km)`,`${place.name.bn} — ${place.area.bn} (~${km.toFixed(1)} km)`); select.append(option); });
-    select.value = chosen.id;
-    select.addEventListener('change', () => { record.centre = select.value; persist(); fillPlace(root,record); showSelected(); });
-    $$('.centre-map-route-controls button', panel).forEach(button => button.addEventListener('click', () => paragraph($('.centre-map-route-controls', panel), 'This is a static location preview. Use the directions link to open a map.', 'এটি স্থির অবস্থানের নমুনা। মানচিত্র খুলতে দিকনির্দেশনার লিংক ব্যবহার করুন।', 'centre-map-route-note')));
-    const mapLink = $('a[target="_blank"]', panel);
-    if (mapLink) { mapLink.href = `https://www.google.com/maps/search/?api=1&query=${chosen.latitude},${chosen.longitude}`; mapLink.rel = 'noreferrer'; }
-    $('.care-actions-section', root).after(panel); showSelected(); mapControls(panel); localize(panel);
-  }
-  on(root, '[data-action="view-centre"]', 'click', showCentres);
-  let barrierEditing = false;
-  async function showFollowup() {
-    if (!referral || referral.status === 'COMPLETED') return;
-    referral.status = 'FOLLOW_UP'; persist(); updateStatus(root, referral);
-    $('[data-followup-message]', root)?.remove();
-    const fragment = await loadView('care', record.barrier && !barrierEditing ? 'care-followup-action' : 'care-followup');
-    if (!root.isConnected) return;
-    const panel = $('[data-followup-message]', fragment); fillReferences(panel,record,referral);
-    const nextAction = record.barrier && !barrierEditing
-      ? content.followUpActionCopy[barrierActions[Object.keys(content.followUpBarrierLabels).indexOf(record.barrier)]].title
-      : {en:'Tell us what prevented your visit',bn:'যেতে না পারার কারণটি জানান'};
-    copy($('[data-next-action]',root),nextAction.en,nextAction.bn);
-    copy($('[data-summary="next-action"] strong',root),nextAction.en,nextAction.bn);
-    const form = $('form',panel);
-    if (form) {
-      form.addEventListener('change', () => { $('button[type=submit]', form).disabled = !$('input:checked',form); });
-      form.addEventListener('submit', event => { event.preventDefault(); const input = $('input:checked',form); if (!input) return; record.barrier = input.value; persist(); barrierEditing = false; showFollowup(); });
-    } else {
-      const index = Object.keys(content.followUpBarrierLabels).indexOf(record.barrier);
-      const action = content.followUpActionCopy[barrierActions[index]];
-      const label = content.followUpBarrierLabels[record.barrier];
-      copy($('[data-followup-action] > strong', panel),label.en,label.bn); copy($('[data-followup-action] h3',panel),action.title.en,action.title.bn); copy($('[data-followup-action] p',panel),action.detail.en,action.detail.bn);
-      on(panel,'button','click',() => { barrierEditing = true; showFollowup(); });
-    }
-    $('.care-layout',root).after(panel); localize(panel);
-    copy($('[data-summary="followup"] strong',root),'Needed','প্রয়োজন');
-  }
-  on(root, '[data-action="simulate-24-hours"],[data-action="missed-visit"]', 'click', showFollowup);
-  if (referral?.status === 'FOLLOW_UP') showFollowup();
-}
-
-export async function referralView(url) {
-  const token = url.searchParams.get('token');
-  const referral = state().referrals.find(item => token ? item.token === token : item.id === activeCare()?.referral);
-  if (!referral) return loadView('referral','referral-empty');
-  const fragment = await loadView('referral', referral.careId ? `referral-${referral.concern}` : 'referral');
-  const record = activeCare(referral.careId);
-  fillReferences(fragment,record,referral); fillPlace(fragment,referral); updateStatus(fragment,referral);
-  const image = $('img[data-qr-value]',fragment);
-  image.dataset.link = `#/referral?token=${referral.token}`; image.dataset.reference = referral.id;
-  return fragment;
-}
-
-export function verification(root) {
-  const form = $('.field-stack',root);
-  async function lookup(value) {
-    $('[data-verification-result]',root)?.remove(); $('.verify-error',root)?.remove();
-    if ($('#tb-centre-staff-pin',form).value !== '1234') { paragraph(form,'The demo PIN is missing or incorrect. Use 1234.','নমুনা পিন দেওয়া হয়নি বা ভুল হয়েছে। 1234 ব্যবহার করুন।','verify-error','alert'); return; }
-    const referral = state().referrals.find(item => item.id === value.trim().toUpperCase() || value.includes(item.token));
-    if (!referral) { paragraph(form,'This referral was not found. Check the ID or QR and try again.','এই রেফারেলটি পাওয়া যায়নি। আইডি বা কিউআর আবার দেখুন।','verify-error','alert'); return; }
-    const fragment = await loadView('verify', referral.status === 'COMPLETED' ? 'verification-completed' : 'verification-result');
-    if (!root.isConnected) return;
-    fillReferences(fragment,activeCare(referral.careId),referral); fillPlace(fragment,referral); updateStatus(fragment,referral);
-    $('.page-content',root).append(fragment); localize(root);
-    on(root,'[data-confirm-evaluation]','click',() => { referral.status = 'COMPLETED'; persist(); lookup(referral.id); });
-  }
-  form.addEventListener('submit',event => { event.preventDefault(); lookup($('#referral-id',form).value); });
-  scanner(root, value => { $('#referral-id',form).value = value; lookup(value); });
+export function verification(root,url){
+ const initial=referral(url.searchParams.get('reference'));let selected=initial?.facilityId||allFacilities()[0].id;let found=null;
+ root.innerHTML=`<div class="container page-content">${heading(t('The facility confirmation desk','কেন্দ্রের নিশ্চিতকরণ ডেস্ক'),t('Demo workspace · record attendance and evaluation as separate events.','নমুনা কর্মক্ষেত্র · উপস্থিতি ও মূল্যায়ন আলাদা ঘটনা হিসেবে রাখুন।'))}${alert(t('This is a simulation, not staff authentication. Never make an app or verification a condition for healthcare.','এটি নমুনা, কর্মীর পরিচয় যাচাই নয়। অ্যাপ বা যাচাইকে সেবা পাওয়ার শর্ত করবেন না।'))}<div class="verification-grid"><section class="panel"><h2>${t('Find a reference','রেফারেন্স খুঁজুন')}</h2><form id="verification-form">${field(t('Receiving facility · demo scope','গ্রহণকারী কেন্দ্র · নমুনার পরিসর'),`<select class="select" id="staff-facility">${allFacilities().map(f=>`<option value="${f.id}" ${f.id===selected?'selected':''}>${esc(pair(f.name))}</option>`).join('')}</select>`)}${field(t('Referral ID or QR reference','রেফারেল আইডি বা কিউআর রেফারেন্স'),`<input class="input" name="reference" id="verification-reference" autocomplete="off" spellcheck="false" placeholder="ABHASH-REF-10001" value="${esc(initial?.id||'')}" required>`)}<button class="btn btn-primary" type="submit">${t('Find referral','রেফারেল খুঁজুন')}${icon('search')}</button><p data-verification-error role="alert"></p></form></section><section class="scan-panel">${careScene('medical-prescription','scan-care-scene')}<span class="scan-symbol">${icon('qr-code')}</span><h2>${t('Use a QR image','কিউআর ছবি ব্যবহার করুন')}</h2><p>${t('Scan a saved reference image when this browser supports it. Manual entry always works.','ব্রাউজারে সুবিধা থাকলে রাখা রেফারেন্সের ছবি স্ক্যান করুন। হাতে লেখা সবসময় সম্ভব।')}</p><label class="btn">${icon('qr-code')}${t('Choose or capture QR image','কিউআর ছবি বাছুন বা তুলুন')}<input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" data-scan-file></label><p data-scan-status role="status"></p></section></div><div data-verification-result></div></div>`;
+ function lookup(value){const r=state().referrals.find(r=>r.id===value.trim().toUpperCase()||value.includes(r.token));const error=$('[data-verification-error]',root);found=null;$('[data-verification-result]',root).innerHTML='';if(!r){error.textContent=t('Reference not found in this browser. Check the code, or open a sample reference first.','এই ব্রাউজারে রেফারেন্স নেই। কোড মিলিয়ে দেখুন বা আগে নমুনা রেফারেন্স খুলুন।');return;}if(r.facilityId!==selected){error.textContent=t('This reference belongs to another sample facility. Select the intended receiving facility.','এই রেফারেন্স অন্য নমুনা কেন্দ্রের। নির্ধারিত গ্রহণকারী কেন্দ্র বাছুন।');return;}error.textContent='';found=r;result();}
+ function result(){const r=found,ep=episode(r.episodeId);const locked=['replaced','cancelled','declined'].includes(r.status);$('[data-verification-result]',root).innerHTML=`<section class="panel verification-result"><div class="section-heading"><div><h2>${esc(r.id)}</h2><p>${esc(pair(facility(r.facilityId).name))}</p></div>${badge(r.status)}</div>${locked?alert(t('This reference is no longer active. It cannot create a confirmation event.','এই রেফারেন্স আর সক্রিয় নয়। এটি থেকে নিশ্চিতকরণ করা যাবে না।'),'error'):r.status==='verified'?alert(t('Attendance is already confirmed. Repeating the action does not increase the count.','উপস্থিতি ইতিমধ্যে নিশ্চিত। আবার চাপলে সংখ্যা বাড়ে না।'),'success'):alert(t('Confirm only after the person arrives at this receiving facility. This is a fictional staff action.','ব্যক্তি এই গ্রহণকারী কেন্দ্রে পৌঁছানোর পরই নিশ্চিত করুন। এটি কর্মীর কাল্পনিক কাজ।'))}<div class="verification-event-grid"><div><h3>${t('Attendance','উপস্থিতি')}</h3><p>${t('A separate, independent presence event.','আলাদা, স্বাধীন উপস্থিতির ঘটনা।')}</p><button class="btn ${r.status!=='verified'?'btn-primary':''}" data-confirm-attendance ${locked||r.status==='verified'?'disabled':''}>${icon('clipboard-check')}${t('Confirm sample attendance','নমুনা উপস্থিতি নিশ্চিত')}</button></div><div><h3>${t('Evaluation','মূল্যায়ন')}</h3><p>${r.evaluation==='unavailable'?t('Service unavailable. Any recorded attendance remains distinct.','সেবা নেই। নথিভুক্ত উপস্থিতি আলাদা থাকে।'):r.evaluation==='started'?t('Recorded separately. No diagnosis or result is inferred.','আলাদাভাবে রাখা হয়েছে। রোগ নির্ণয় বা ফল বোঝায় না।'):t('Not recorded. Attendance alone does not establish evaluation.','নথিভুক্ত হয়নি। শুধু উপস্থিতিতে মূল্যায়ন বোঝায় না।')}</p><button class="btn" data-record-evaluation ${locked||r.status!=='verified'||r.evaluation!=='not-recorded'?'disabled':''}>${t('Record evaluation started','মূল্যায়ন শুরু নথিভুক্ত')}</button></div></div><div class="button-row"><button class="btn btn-outline" data-unavailable ${locked||r.evaluation==='unavailable'?'disabled':''}>${t('Sample service unavailable','নমুনায় সেবা নেই')}</button>${link(careLink(ep),t('View patient timeline','ব্যক্তির ঘটনাক্রম দেখুন'),false,'route')}</div><details><summary>${t('Correct a sample confirmation','নমুনা নিশ্চিতকরণ সংশোধন')}</summary><p>${t('Corrections append an event instead of deleting history. Attendance returns to unverified and any evaluation confirmation is withdrawn.','ইতিহাস না মুছে সংশোধনের ঘটনা যোগ হয়। উপস্থিতি অনিশ্চিত হয় ও মূল্যায়নের নিশ্চিতকরণ প্রত্যাহার হয়।')}</p><button class="btn" data-correct ${r.status!=='verified'?'disabled':''}>${t('Correct this sample event','নমুনা ঘটনাটি সংশোধন')}</button></details></section>`;
+ $('[data-confirm-attendance]',root).onclick=()=>{if(confirmAttendance(r)){announce(t('Attendance confirmed, evaluation not recorded','উপস্থিতি নিশ্চিত, মূল্যায়ন নথিভুক্ত হয়নি'));result();}};$('[data-record-evaluation]',root).onclick=()=>{if(r.status==='verified'&&r.evaluation==='not-recorded'){r.evaluation='started';recordEvent(ep,'evaluation_started',r);result();}};
+ $('[data-unavailable]',root).onclick=()=>{r.evaluation='unavailable';ep.rechecked=false;markBlocked(ep,'unavailable');recordEvent(ep,'service_unavailable',r);result();};$('[data-correct]',root).onclick=()=>confirmDialog(t('Correct this sample event?','নমুনা ঘটনাটি সংশোধন করবেন?'),t('The history remains. Attendance and evaluation will no longer be counted as confirmed.','ইতিহাস থাকবে। উপস্থিতি ও মূল্যায়ন নিশ্চিত হিসেবে গণনা হবে না।'),t('Record correction','সংশোধন রাখুন'),()=>{r.status='unverified';r.evaluation='not-recorded';recordEvent(ep,'confirmation_corrected',r,t('Staff correction','কর্মীর সংশোধন'));result();});
+ }
+ $('#staff-facility',root).onchange=e=>{selected=e.target.value;found=null;$('[data-verification-result]',root).innerHTML='';};$('#verification-form',root).onsubmit=e=>{e.preventDefault();lookup($('#verification-reference',root).value);};scanner(root,value=>{$('#verification-reference',root).value=value;lookup(value);});
+ if(initial)lookup(initial.id);
 }

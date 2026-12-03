@@ -1,63 +1,27 @@
-import { $, $$, copy, localize, language } from './core.js';
-import { content } from './content.js';
-
-export const facility = id => content.facilities.find(item => item.id === id);
-export const area = id => content.areas.find(item => item.id === id) || content.areas[3];
-export const pharmacy = id => content.pharmacies.find(item => item.id === id);
-export function distance(left, right) {
-  const radians = degrees => degrees * Math.PI / 180;
-  const a = Math.sin(radians(right.latitude - left.latitude) / 2) ** 2
-    + Math.cos(radians(left.latitude)) * Math.cos(radians(right.latitude))
-    * Math.sin(radians(right.longitude - left.longitude) / 2) ** 2;
-  return 12742 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-export function ranked(areaId) {
-  return content.facilities.map(place => ({place, km:distance(area(areaId), place)})).sort((a, b) => a.km - b.km);
-}
-const pair = (node, value) => copy(node, value.en, value.bn);
-export function fillPlace(root, record) {
-  const place = facility(record.centre);
-  if (!place) return;
-  const concern = record.concern || 0, service = place.services[concern];
-  pair($('.facility-recommendation h3', root), place.name);
-  const result = $$('.facility-recommendation p', root);
-  copy(result[0], `${place.area.en} · ${place.district.en}`, `${place.area.bn} · ${place.district.bn}`);
-  pair(result[1], service);
-  pair($('[data-summary="centre"] > strong', root), place.name);
-  copy($('[data-summary="centre"] > small', root), `${place.area.en} · ${service.en}`, `${place.area.bn} · ${service.bn}`);
-  const summary = $('[data-summary="screening"] small [data-en]', root);
-  copy(summary, `Area: ${area(record.area).label.en}`, `এলাকা: ${area(record.area).label.bn}`);
-  const referral = $$('.referral-detail-list dd', root);
-  pair(referral[0], content.pathways[concern].label); pair(referral[1], place.name);
-  copy(referral[2], `${place.area.en} · ${place.district.en}`, `${place.area.bn} · ${place.district.bn}`); pair(referral[3], service);
-  const help = $$('.referral-help .number-list li [data-en]', root);
-  copy(help[1], `Go to ${place.name.en}`, `${place.name.bn}-এ যান`);
-  const verification = $$('.verification-details .detail-list dd', root);
-  pair(verification[1], place.name); copy(verification[2], `${place.area.en} · ${place.district.en}`, `${place.area.bn} · ${place.district.bn}`); pair(verification[3], service);
-  localize(root);
-}
-export function fillPharmacy(root, id) {
-  const shop = pharmacy(id);
-  if (!shop) return;
-  $$('[data-en]', root).forEach(node => {
-    if (node.dataset.en === content.pharmacies[0].name.en) pair(node, shop.name);
-    if (node.dataset.en === content.pharmacies[0].area.en) pair(node, shop.area);
-    if (node.dataset.en.includes('This screening is being assisted by')) copy(node, `This screening is being assisted by ${shop.name.en}.`, `${shop.name.bn} এই স্ক্রিনিংয়ে সহায়তা করছে।`);
-  });
-  $$('code.pharmacy-id', root).forEach(node => { node.textContent = shop.id; });
-  $$('.entry-details dd', root).forEach((node, index) => { if (index === 0) node.textContent = shop.id; if (index === 1) pair(node, shop.name); if (index === 2) pair(node, shop.area); });
-  $$('a[href*="source=pharmacy"]', root).forEach(link => { link.href = `#/screen?source=pharmacy&pharmacy=${encodeURIComponent(shop.id)}`; });
-  localize(root);
-}
-export function mapControls(root) {
-  $$('.preview-map-controls', root).forEach(controls => {
-    let zoom = 1;
-    controls.addEventListener('click', event => {
-      if (!event.target.closest('button')) return;
-      zoom = Math.max(1, Math.min(3, zoom + (event.target.closest('button').getAttribute('aria-label') === 'Zoom in' ? .25 : -.25)));
-      controls.parentElement.dataset.zoom = zoom;
-      const label = language === 'en' ? `Static map preview, zoom ${zoom}` : `নমুনা মানচিত্র, জুম ${zoom}`;
-      controls.parentElement.setAttribute('aria-label', label);
-    });
-  });
+import {$,$$,t,icon,link,heading,alert,field,empty,esc,pair,fmt,money,state,episode,issueReferral,navigate,query,announce} from './core.js';
+import {facilities as records,pathways,areas} from './content.js';
+export const allFacilities=()=>records.map(f=>({...f,...state().directory[f.id]}));
+export const facility=id=>allFacilities().find(f=>f.id===id);
+export const areaName=id=>{const a=areas.find(v=>v[0]===id);return a?t(a[1],a[2]):'';};
+export const hours=f=>`${String(f.start).padStart(2,'0')}:00–${String(f.end).padStart(2,'0')}:00`;
+export const availability=f=>f.availability==='confirmed'?t('Sample availability confirmed','নমুনায় প্রাপ্যতা নিশ্চিত'):f.availability==='unknown'?t('Availability unconfirmed','প্রাপ্যতা নিশ্চিত নয়'):t('Sample service unavailable','নমুনায় সেবা নেই');
+export function facilities(root,url){
+ const ep=episode(url.searchParams.get('patient'));const p=url.searchParams;let pathway=pathways[p.get('pathway')]?p.get('pathway'):ep?.pathway||'cough';let area=areas.some(v=>v[0]===p.get('area'))?p.get('area'):ep?.area||'khulna';let evening=p.get('evening')==='1'||ep?.barrier==='work';let free=p.get('free')==='1'||ep?.barrier==='cost';let sort=p.get('sort')==='cost'?'cost':'distance';let include=p.get('availability')==='all';const compared=new Set();
+ root.innerHTML=`<div class="container page-content">${heading(t('Find care that fits','মানানসই সেবা খুঁজুন'),t('Service first. Then the hours, cost and journey that work for you. All options below are fictional.','আগে প্রয়োজনীয় সেবা। তারপর উপযোগী সময়, খরচ ও যাতায়াত। নিচের সব কেন্দ্র কাল্পনিক।'),ep?link(`/care?patient=${ep.id}`,t('Back to My Care','আমার সেবায় ফিরুন'),false,'arrow-left'):'')}${alert(t('Sample directory · Names, fees, hours and distances are invented to demonstrate comparison. No live availability or partnership is claimed.','নমুনা তালিকা · তুলনা বোঝাতে নাম, খরচ, সময় ও দূরত্ব কাল্পনিক। বাস্তব প্রাপ্যতা বা অংশীদারিত্ব দাবি করা হচ্ছে না।'))}<div class="finder-layout"><aside class="finder-filters" aria-label="${t('Service filters','সেবার ফিল্টার')}"><h2>${t('What works for you?','কী আপনার জন্য উপযোগী?')}</h2>${field(t('Required service','প্রয়োজনীয় সেবা'),`<select class="select" id="service-pathway">${Object.entries(pathways).map(([k,v])=>`<option value="${k}" ${pathway===k?'selected':''}>${pair(v)}</option>`).join('')}</select>`)}${field(t('Broad area','বিস্তৃত এলাকা'),`<select class="select" id="service-area">${areas.map(v=>`<option value="${v[0]}" ${area===v[0]?'selected':''}>${t(v[1],v[2])}</option>`).join('')}</select>`)}<label class="check-row"><input id="evening" class="checkbox" type="checkbox" ${evening?'checked':''}><span>${t('Hours after 17:00','বিকেল ৫টার পর সময়')}</span></label><label class="check-row"><input id="free" class="checkbox" type="checkbox" ${free?'checked':''}><span>${t('No sample service fee','নমুনায় সেবা ফি নেই')}</span></label>${field(t('Sort suitable options','উপযুক্ত কেন্দ্র সাজান'),`<select class="select" id="service-sort"><option value="distance" ${sort==='distance'?'selected':''}>${t('Sample distance','নমুনা দূরত্ব')}</option><option value="cost" ${sort==='cost'?'selected':''}>${t('Sample service cost','নমুনা সেবা খরচ')}</option></select>`)}<label class="check-row"><input id="include-unconfirmed" class="checkbox" type="checkbox" ${include?'checked':''}><span>${t('Also show unconfirmed/unavailable listings','অনিশ্চিত বা অনুপলব্ধ কেন্দ্রও দেখুন')}</span></label><button class="text-button" data-clear>${t('Clear preferences','পছন্দের ফিল্টার মুছুন')}</button><p class="helper-text">${t('Distance is illustrative from a broad area, not your position. Travel costs are unknown.','দূরত্ব বিস্তৃত এলাকা থেকে নমুনা মাত্র, আপনার অবস্থান থেকে নয়। যাতায়াত খরচ অজানা।')}</p></aside><section class="finder-results" aria-label="${t('Sample services','নমুনা সেবা')}"><div class="results-top"><p data-count role="status"></p><span class="sample-label">${icon('sliders-horizontal')}${t('Compare up to 3','সর্বোচ্চ ৩টি তুলনা')}</span></div><div data-facility-list></div><section id="compare-panel" hidden></section></section></div></div>`;
+ if(ep){$('#service-pathway',root).disabled=true;}
+ function render(){
+  query({pathway,area,evening:evening?'1':null,free:free?'1':null,sort,availability:include?'all':null});
+  let matches=allFacilities().filter(f=>f.area===area&&f.services.includes(pathway)&&(!evening||f.end>17)&&(!free||f.cost===0)&&(include||f.availability==='confirmed'));
+  if(ep?.scenario==='no-match')matches=[];
+  if(ep?.barrier==='unavailable'){const old=state().referrals.find(r=>r.id===ep.referralId);matches=matches.filter(f=>f.id!==old?.facilityId);}
+  matches.sort((a,b)=>(a.availability!=='confirmed')-(b.availability!=='confirmed')||(sort==='cost'?(a.cost??Infinity)-(b.cost??Infinity):a.km-b.km));
+  $('[data-count]',root).textContent=t(`${matches.length} sample options · ${areaName(area)}`,`${fmt(matches.length)}টি নমুনা কেন্দ্র · ${areaName(area)}`);
+  $('[data-facility-list]',root).innerHTML=matches.length?matches.map((f,i)=>`<article class="facility-row"><div class="facility-row-top"><div class="facility-name"><span class="place-symbol">${icon('building-2')}</span><div><h2>${esc(pair(f.name))}</h2><p>${esc(pair(f.address))}</p></div></div><span class="availability availability-${f.availability}">${availability(f)}</span></div><dl class="facility-facts"><div><dt>${icon('banknote')}${t('Sample fee','নমুনা ফি')}</dt><dd>${money(f.cost)}</dd></div><div><dt>${icon('clock')}${t('Sample hours','নমুনা সময়')}</dt><dd>${hours(f)}</dd></div><div><dt>${icon('route')}${t('Area estimate','এলাকা থেকে নমুনা')}</dt><dd>${fmt(f.km)} ${t('km','কিমি')}</dd></div></dl><p class="match-reason">${icon('check')}${f.availability==='confirmed'?t('Matches the selected service and area','বাছাই করা সেবা ও এলাকার সঙ্গে মেলে'):t('Not a confirmed match; check the service first','নিশ্চিত মিল নয়; আগে সেবাটি যাচাই করুন')}${evening&&f.end>17?` · ${t('evening hours','সন্ধ্যায় সময় আছে')}`:''}</p><details class="service-details"><summary>${t('Service details & freshness','সেবার বিবরণ ও তথ্যের সময়')}</summary><p>${t('Sample professional evaluation for','নমুনায় পেশাদার মূল্যায়ন')}: ${f.services.map(k=>pair(pathways[k])).join(' · ')}</p><p>${t('Step-free access','সিঁড়িবিহীন প্রবেশ')}: ${f.accessible?t('Shown in sample','নমুনায় আছে'):t('Unconfirmed','নিশ্চিত নয়')}. ${t('Directory checked: 3 December 2026 (fictional). Confirm an actual service before travel.','তথ্য দেখা হয়েছে: ৩ ডিসেম্বর ২০২৬ (কাল্পনিক)। বাস্তবে যাওয়ার আগে সেবা নিশ্চিত করুন।')}</p></details><div class="facility-actions"><label class="check-row"><input class="checkbox checkbox-sm" type="checkbox" data-compare="${f.id}" ${compared.has(f.id)?'checked':''}><span>${t('Compare','তুলনা করুন')}</span></label><button class="btn ${i===0&&f.availability==='confirmed'?'btn-primary':''}" data-select-facility="${f.id}" ${f.availability!=='confirmed'?'disabled':''}>${ep?t('Choose this service','এই সেবা বাছুন'):t('Start a sample check','নমুনা যাচাই শুরু')}${icon('arrow-right')}</button></div></article>`).join(''):empty(t('No suitable sample match','উপযুক্ত নমুনা কেন্দ্র নেই'),t('Do not replace an eligible service with an unsuitable one. Change preferences, check another area, or explore the support example.','অনুপযুক্ত সেবাকে উপযুক্ত বিকল্প হিসেবে নেবেন না। পছন্দ বদলান, অন্য এলাকা দেখুন বা সহায়তার নমুনা দেখুন।'),link(ep?`/care?patient=${ep.id}&tab=support`:'/help',t('View available support','সহায়তার পথ দেখুন')));
+  $$('[data-select-facility]',root).forEach(b=>b.onclick=()=>{const f=facility(b.dataset.selectFacility);if(!f||f.availability!=='confirmed'||!f.services.includes(pathway))return;if(ep){const ref=issueReferral(ep,f.id);navigate(`/referral?token=${ref.token}`);}else navigate(`/screen?source=self&pathway=${pathway}&area=${area}`);});
+  $$('[data-compare]',root).forEach(c=>c.onchange=()=>{if(c.checked&&compared.size>=3){c.checked=false;announce(t('Compare up to three options. Remove one first.','সর্বোচ্চ তিনটি তুলনা করা যায়। আগে একটি সরান।'));return;}c.checked?compared.add(c.dataset.compare):compared.delete(c.dataset.compare);renderComparison();});
+ }
+ function renderComparison(){const list=[...compared].map(facility).filter(Boolean);const panel=$('#compare-panel',root);panel.hidden=!list.length;if(!list.length)return;panel.innerHTML=`<h2>${t('Your comparison','আপনার তুলনা')}</h2><div class="table-scroll" role="region" aria-label="${t('Service comparison table','সেবা তুলনার ছক')}" tabindex="0"><table class="table"><thead><tr><th>${t('Detail','বিবরণ')}</th>${list.map(f=>`<th>${esc(pair(f.name))}</th>`).join('')}</tr></thead><tbody>${[[t('Sample fee','নমুনা ফি'),f=>money(f.cost)],[t('Hours','সময়'),hours],[t('Availability','প্রাপ্যতা'),availability],[t('Area estimate','এলাকা থেকে নমুনা'),f=>`${fmt(f.km)} ${t('km','কিমি')}`]].map(([label,fn])=>`<tr><th>${label}</th>${list.map(f=>`<td>${fn(f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;announce(t(`${list.length} options selected for comparison`,`${fmt(list.length)}টি কেন্দ্র তুলনার জন্য বাছাই হয়েছে`));}
+ const update=()=>{pathway=$('#service-pathway',root).value;area=$('#service-area',root).value;evening=$('#evening',root).checked;free=$('#free',root).checked;sort=$('#service-sort',root).value;include=$('#include-unconfirmed',root).checked;compared.clear();renderComparison();render();};
+ $$('select,input', $('.finder-filters',root)).forEach(n=>n.onchange=update);
+ $('[data-clear]',root).onclick=()=>{evening=false;free=false;include=false;$('#evening',root).checked=false;$('#free',root).checked=false;$('#include-unconfirmed',root).checked=false;update();};render();
 }

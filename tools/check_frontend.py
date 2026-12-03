@@ -12,8 +12,8 @@ errors = []
 checked = 0
 forbidden_folders = {'node_modules', 'backend', 'server', 'api', 'database', 'migrations', 'models', 'dist', '__pycache__'}
 forbidden_extensions = {'.ts', '.tsx', '.sql', '.prisma', '.db', '.sqlite', '.ipynb', '.onnx', '.pt', '.pkl', '.h5'}
-allowed_extensions = {'.js', '.html', '.css', '.svg', '.png', '.md'}
-known_routes = {'/', '/screen', '/care', '/assistant', '/medicines', '/community', '/account', '/pharmacies', '/pharmacy', '/dashboard', '/verify', '/referral'}
+allowed_extensions = {'.js', '.html', '.css', '.svg', '.png', '.md', '.woff2'}
+known_routes = {'/', '/screen', '/care', '/assistant', '/medicines', '/community', '/account', '/pharmacies', '/pharmacy', '/dashboard', '/verify', '/referral', '/facilities', '/help'}
 
 
 def fail(path, message):
@@ -63,7 +63,9 @@ else:
             fail(path, 'unexpected application/toolchain file')
         if path.suffix.lower() not in allowed_extensions:
             fail(path, 'unexpected file type')
-        if path.suffix.lower() == '.png':
+        if path.suffix.lower() == '.woff2' and path.parent != FRONTEND / 'assets' / 'fonts':
+            fail(path, 'font outside the approved local font directory')
+        if path.suffix.lower() in {'.png', '.woff2'}:
             continue
         text = path.read_text(encoding='utf-8')
         if re.search(r'first[\s_-]*signs', text, re.I):
@@ -85,9 +87,11 @@ else:
             parser.feed(text)
         if path.suffix == '.css':
             for reference in re.findall(r'url\([\'"]?([^\)\'\"]+)', text):
+                if reference.startswith('data:'):
+                    continue
                 if not (path.parent / reference).is_file():
                     fail(path, f'missing CSS asset {reference}')
-    for name in ['home', 'screen', 'care', 'assistant', 'medicines', 'community', 'account', 'pharmacies', 'pharmacy', 'dashboard', 'verify', 'referral', 'shell']:
+    for name in ['home', 'screen', 'care', 'assistant', 'medicines', 'community', 'account', 'pharmacies', 'pharmacy', 'dashboard', 'verify', 'referral', 'facilities', 'help', 'shell']:
         if not (FRONTEND / 'views' / f'{name}.html').is_file():
             errors.append(f'missing {name} view')
 
@@ -98,5 +102,5 @@ for path in [ROOT / 'README.md', ROOT / 'CHANGELOG.md', ROOT / 'LICENSE']:
 if errors:
     print('\n'.join(errors))
     sys.exit(1)
-print(f'PASS: {checked} frontend files; 12 screens; local modules/assets; no application packages or service implementations.')
+print(f'PASS: {checked} frontend files; 14 screens; local modules/assets; no application packages or service implementations.')
 print('Branding and ISO content dates satisfy the Abhash release checks. Browser behavior requires a separate UI review.')

@@ -1,23 +1,25 @@
 <!doctype html>
-<html lang="en" translate="no" data-scroll-behavior="smooth">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Abhash: a bilingual care-navigation frontend mockup with screening, referrals, and personal care journeys.">
-    <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./assets/design.css">
-    <link rel="stylesheet" href="./assets/interaction.css">
-    <title>Abhash — Your next step in care</title>
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">Skip to content / মূল কনটেন্টে যান</a>
-    <div id="shell-header"></div>
-    <div class="page-progress" aria-hidden="true"></div>
-    <div id="view-root" aria-live="off"></div>
-    <div id="shell-footer"></div>
-    <noscript><p class="container">Enable JavaScript to explore the Abhash frontend mockup.</p></noscript>
-    <script type="module" src="./app.js"></script>
-  </body>
+<html lang="bn" data-theme="abhash" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Abhash / আভাস — a bilingual, fictional care-navigation prototype connecting concern, suitable care, referral and attendance.">
+  <meta name="theme-color" content="#173D8F">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="icon" href="./assets/brand/abhash-logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="./assets/brand/abhash-logo.png">
+  <link rel="preload" href="./assets/fonts/notosansbengali.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/design.css">
+  <title>Abhash — Your next step in care</title>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">মূল কনটেন্টে যান / Skip to content</a>
+  <div id="shell-header"></div>
+  <div id="view-root"></div>
+  <div id="shell-footer"></div>
+  <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p class="container">নমুনা দেখতে জাভাস্ক্রিপ্ট চালু করুন। Enable JavaScript to explore this fictional prototype.</p></noscript>
+  <script type="module" src="./app.js"></script>
+</body>
 </html>
