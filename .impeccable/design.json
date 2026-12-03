@@ -495,7 +495,7 @@
       "kind": "button",
       "refersTo": "button-outline",
       "description": "Wrapping action using the shared field shape and visible focus.",
-      "html": "<button class=\"ds-btn-outline\">Clear demonstration data</button>",
+      "html": "<button class=\"ds-btn-outline\">Clear browser records</button>",
       "css": ".ds-btn-outline{min-height:46px;height:auto;padding:.7rem 1.15rem;font-family:Manrope,'Noto Sans Bengali',sans-serif;font-size:.9rem;font-weight:650;line-height:1.45;border:1px solid var(--line,#d9e2ed);border-radius:var(--radius-field,.75rem);display:inline-flex;align-items:center;justify-content:center;gap:.6rem;white-space:normal;cursor:pointer;box-shadow:none;transition:background-color .18s ease-out,transform .18s ease-out;background:transparent;color:var(--ink,#172b43);border-color:var(--line,#d9e2ed);}.ds-btn-outline:hover{transform:translateY(-1px);background:color-mix(in oklab,var(--color-base-200,#f2f6fb),#000 7%);}.ds-btn-outline:active{transform:scale(.985);}.ds-btn-outline:focus-visible{outline:3px solid #2464c8;outline-offset:4px;}@media(prefers-reduced-motion:reduce){.ds-btn-outline{transition:none;}}"
     },
     {
@@ -511,7 +511,7 @@
       "kind": "input",
       "refersTo": "input",
       "description": "Labeled full-width field with stronger border.",
-      "html": "<label class=\"ds-field\">Sample reference<input class=\"ds-input\" placeholder=\"Enter sample code\"></label>",
+      "html": "<label class=\"ds-field\">Care reference<input class=\"ds-input\" placeholder=\"Enter reference code\"></label>",
       "css": ".ds-field{display:grid;gap:.5rem;font-family:Manrope,'Noto Sans Bengali',sans-serif;font-size:.9rem;font-weight:650;color:var(--ink,#172b43)}.ds-input{width:100%;min-height:48px;padding:.7rem .85rem;background:#fff;color:var(--ink,#172b43);border:1px solid #9aaec5;border-radius:var(--radius-field,.75rem);font:400 1rem/1.5 Manrope,'Noto Sans Bengali',sans-serif;box-shadow:none}.ds-input::placeholder{color:#5a6d83;opacity:1}.ds-input:focus-visible{outline:3px solid #2464c8;outline-offset:4px;}"
     },
     {
@@ -555,7 +555,7 @@
   ],
   "narrative": {
     "northStar": "The Connected Care Route",
-    "overview": "The care route is the organizing metaphor: a teal home cover, connected stations, a visible recovery turn and a portable reference. Blue carries navigation and task actions; jade signals support and continuity. Compact task pages and denser staff workspaces share the same rounded surfaces, typography and crisp rules.\n\nBangla comes first, with equivalent English. Local Manrope and Noto Sans Bengali fonts, original native SVG route geometry and eight distinct licensed Storyset Amico care illustrations make care approachable. Semantically matched scenes accompany task headings and empty states; a visible medical pattern adds texture behind the functional surfaces. Motion acknowledges a choice; the route never depends on a decorative animation. The release is a fictional static prototype, so sample labels and distinct attendance states remain visible.",
+    "overview": "The care route is the organizing metaphor: a teal home cover, connected stations, a visible recovery turn and a portable reference. Blue carries navigation and task actions; jade signals support and continuity. Compact task pages and denser staff workspaces share the same rounded surfaces, typography and crisp rules.\n\nBangla comes first, with equivalent English. Local Manrope and Noto Sans Bengali fonts, original native SVG route geometry and eight distinct licensed Storyset Amico care illustrations make care approachable. Semantically matched scenes accompany task headings and empty states; a visible medical pattern adds texture behind the functional surfaces. Motion acknowledges a choice; the route never depends on a decorative animation. Public copy uses direct care and task language in both scripts, without repeated mockup badges. Clinical, storage and service-verification limits remain clear at decisions and in Help; attendance and evaluation stay distinct.",
     "keyCharacteristics": [
       "Deep blue navigation and task actions, jade support and recovery.",
       "Rounded white surfaces on a cool canvas with visible rules.",
@@ -579,6 +579,11 @@
         "name": "The Quiet Surface Rule",
         "body": "Use borders and tonal surfaces for ordinary task containers; reserve the two observed shadows for the sample ticket and mobile navigation.",
         "section": "elevation"
+      },
+      {
+        "name": "The Clear Task Language Rule",
+        "body": "Use equivalent public task language in both scripts, place artwork credits in Help, show only local activity in metrics, and preserve truthful clinical, service and storage limits.",
+        "section": "typography"
       }
     ],
     "dos": [
@@ -589,7 +594,7 @@
       "Do keep Bangla and English equivalent and retain the visible keyboard focus treatment.",
       "Do retain a readable reference alongside the QR code and the dedicated paper layout.",
       "Do preserve Storyset attribution and embedded source metadata, decorative semantics and phone ordering with the start controls above hero art.",
-      "Do keep the medical pattern visible behind readable surfaces and the neighbourhood labeled as a sample rather than a geographic map."
+      "Do keep the medical pattern visible behind readable surfaces and the neighbourhood labeled as an illustrated guide rather than a geographic map."
     ],
     "donts": [
       "Don't replace the connected care journey with unrelated illustrations or decorative looping motion.",

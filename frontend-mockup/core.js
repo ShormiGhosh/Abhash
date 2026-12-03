@@ -10,7 +10,7 @@ export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 export const icon=(n,c='')=>`<svg class="icon ${c}" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#${n}"></use></svg>`;
 export const pair=v=>typeof v==='object'?v?.[language]??v?.en??'':v??'';
 export const fmt=v=>new Intl.NumberFormat(language==='bn'?'bn-BD':'en-BD').format(v);
-export const money=v=>v===null?t('Cost unconfirmed','খরচ নিশ্চিত নয়'):v===0?t('No sample service fee','নমুনায় সেবা ফি নেই'):`৳${fmt(v)}`;
+export const money=v=>v===null?t('Cost unconfirmed','খরচ নিশ্চিত নয়'):v===0?t('No listed service fee','তালিকায় সেবা ফি নেই'):`৳${fmt(v)}`;
 export const when=v=>new Intl.DateTimeFormat(language==='bn'?'bn-BD':'en-BD',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dhaka'}).format(new Date(v));
 export const route=()=>new URL(location.hash.slice(1)||'/',location.origin);
 export const navigate=p=>{if(location.hash===`#${p}`)document.dispatchEvent(new Event('rerender'));else location.hash=p;};
@@ -22,9 +22,11 @@ export const heading=(title,desc='',aside='')=>`<header class="page-heading"><di
 export const field=(label,control,help='')=>`<label class="field"><span>${label}</span>${control}${help?`<small>${help}</small>`:''}</label>`;
 export const empty=(title,text,action='')=>`<section class="empty-state">${careScene('online-doctor','empty-care-scene')}<h2>${title}</h2><p>${text}</p>${action}</section>`;
 const KEY='abhash.demo.v2',SAVED='abhash.saved.v2';
-const fresh=()=>({version:2,episodes:[],referrals:[],events:[],active:null,consent:false,votes:[12,10,6,4,7,9],voted:false,directory:{},directoryHistory:[]});
+const fresh=()=>({version:2,episodes:[],referrals:[],events:[],active:null,consent:false,votes:[0,0,0,0,0,0],voteVersion:1,voted:false,directory:{},directoryHistory:[]});
 let memory;try{memory=JSON.parse(sessionStorage.getItem(KEY)||localStorage.getItem(SAVED)||'null');}catch{}
 if(memory?.version!==2||!Array.isArray(memory.episodes)||!Array.isArray(memory.referrals)||!Array.isArray(memory.events)||!Array.isArray(memory.votes)||memory.votes.length!==6||!memory.directory||!Array.isArray(memory.directoryHistory))memory=fresh();
+// Remove the old illustrative vote baseline while preserving a saved person's response.
+if(memory.voteVersion!==1){memory.votes=memory.votes.map((v,i)=>Math.max(0,v-[12,10,6,4,7,9][i]));memory.voteVersion=1;}
 export const state=()=>memory;
 export function persist(){try{sessionStorage.setItem(KEY,JSON.stringify(memory));}catch{}try{if(memory.consent){const own=memory.episodes.filter(e=>e.source!=='pharmacy'),ids=new Set(own.map(e=>e.id));localStorage.setItem(SAVED,JSON.stringify({...memory,episodes:own,referrals:memory.referrals.filter(r=>ids.has(r.episodeId)),events:memory.events.filter(e=>ids.has(e.episodeId)),active:ids.has(memory.active)?memory.active:own.at(-1)?.id||null}));}else localStorage.removeItem(SAVED);}catch{}}
 export function saveConsent(v){memory.consent=v;persist();}
