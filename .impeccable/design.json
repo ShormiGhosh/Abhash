@@ -582,7 +582,7 @@
       },
       {
         "name": "The Clear Task Language Rule",
-        "body": "Use equivalent public task language in both scripts, place artwork credits in Help, show only local activity in metrics, and preserve truthful clinical, service and storage limits.",
+        "body": "Use equivalent public task language in both scripts, keep source/credit text out of rendered pages, show only local activity in metrics, and preserve truthful clinical, service and storage limits.",
         "section": "typography"
       }
     ],
@@ -593,7 +593,7 @@
       "Do use labeled status text with icons so color does not carry attendance meaning alone.",
       "Do keep Bangla and English equivalent and retain the visible keyboard focus treatment.",
       "Do retain a readable reference alongside the QR code and the dedicated paper layout.",
-      "Do preserve Storyset attribution and embedded source metadata, decorative semantics and phone ordering with the start controls above hero art.",
+      "Do preserve repository source records and embedded asset metadata, decorative semantics and phone ordering with the start controls above hero art.",
       "Do keep the medical pattern visible behind readable surfaces and the neighbourhood labeled as an illustrated guide rather than a geographic map."
     ],
     "donts": [

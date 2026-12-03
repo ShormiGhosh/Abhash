@@ -55,5 +55,6 @@ if (-not $python) {
 Write-Host ('Open http://127.0.0.1:' + $selectedPort + '/')
 Write-Host 'Keep this window open. Press Ctrl+C here to stop the preview.'
 # This invokes standard static-file tooling; it implements no application service.
-& $python.Source @pythonArguments -m http.server $selectedPort --bind 127.0.0.1 --directory $frontendRoot
+$staticPreviewScript = Join-Path $PSScriptRoot 'serve_frontend.py'
+& $python.Source @pythonArguments $staticPreviewScript --port $selectedPort --bind 127.0.0.1 --directory $frontendRoot
 exit $LASTEXITCODE

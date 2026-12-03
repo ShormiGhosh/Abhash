@@ -13,11 +13,11 @@ async function journey(page,{pathway='cough',scenario='normal',source='self'}={}
 async function reference(page,options={}){await journey(page,options);await page.getByRole('button',{name:'Compare services',exact:true}).click();await page.locator('[data-select-facility]').first().click();await expect(page.locator('[data-reference-id]')).toBeVisible();const id=await page.locator('[data-reference-id]').innerText();return id;}
 
 test('all routes render in both languages at phone and desktop widths without external requests',async({page})=>{
- test.setTimeout(150000);
+ test.setTimeout(200000);
  const errors=[],external=[],sceneNames=new Set();page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:4173'))external.push(r.url());});
  for(const lang of ['en','bn']){
   await page.addInitScript(v=>localStorage.setItem('abhash.language',v),lang);
-  for(const width of [390,1440]){await page.setViewportSize({width,height:900});for(const route of ['','screen','care','facilities','assistant','medicines','community','account','pharmacies','pharmacy','dashboard','dashboard?tab=directory','referral?sample=1','verify','help']){await page.goto('/#/'+route);await ready(page);await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${lang} ${width} ${route}`).toBeTruthy();expect(await page.locator('main h1').count()).toBe(1);const copy=await page.evaluate(()=>[document.title,document.body.innerText,...[...document.querySelectorAll('[aria-label],[placeholder],[title]')].map(el=>[el.getAttribute('aria-label'),el.getAttribute('placeholder'),el.getAttribute('title')].join(' '))].join(' '));expect(copy,`${lang} ${width} ${route} public copy`).not.toMatch(/\b(?:samples?|examples?|prototypes?|fictional|demo|mockup|illustrative)\b|নমুনা|কাল্পনিক|প্রোটোটাইপ|উদাহরণ/i);}}
+  for(const width of [390,1440]){await page.setViewportSize({width,height:900});for(const route of ['','screen','care','facilities','assistant','medicines','community','account','pharmacies','pharmacy','dashboard','dashboard?tab=directory','referral?sample=1','verify','help','pharmacist','staff','government','government?tab=coverage','government?tab=outcomes']){await page.goto('/#/'+route);await ready(page);await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${lang} ${width} ${route}`).toBeTruthy();expect(await page.locator('main h1').count()).toBe(1);const copy=await page.evaluate(()=>[document.title,document.body.innerText,...[...document.querySelectorAll('[aria-label],[placeholder],[title]')].map(el=>[el.getAttribute('aria-label'),el.getAttribute('placeholder'),el.getAttribute('title')].join(' '))].join(' '));expect(copy,`${lang} ${width} ${route} public copy`).not.toMatch(/\b(?:samples?|examples?|prototypes?|fictional|demo|mockup|illustrative)\b|নমুনা|কাল্পনিক|প্রোটোটাইপ|উদাহরণ|Storyset|Freepik|Amico|Heliodor|Subtle Patterns|Paper Fibers|Lucide|CC BY-SA|artwork.*acknowledgements|watermark|ইলাস্ট্রেশন:|টেক্সচার:|আইকন:/i);}}
  }
  for(const route of ['screen','facilities','care','referral?sample=1','dashboard','medicines','pharmacies','assistant']){await page.goto('/#/'+route);await ready(page);sceneNames.add(await page.locator('.page-care-scene').getAttribute('data-care-scene'));}
  expect(sceneNames.size).toBeGreaterThanOrEqual(7);
@@ -96,7 +96,7 @@ test('eight distinct licensed SVG scenes use the site palette and contain no exe
  const names=['doctors','online-doctor','medical-prescription','medicine','hospital-patient','medical-care','pharmacist','health-professional-team'];
  const bodies=new Set();
  for(const name of names){const response=await request.get('/assets/illustrations/'+name+'.svg');expect(response.ok()).toBeTruthy();const svg=await response.text();bodies.add(svg);expect(svg).toContain('Storyset / Freepik');expect(svg).toMatch(/#173d8f|#147d68/);expect(svg).not.toMatch(/#ba68c8|<script|<foreignObject|\son\w+=/i);}
- expect(bodies.size).toBe(8);await page.goto('/#/help?topic=credits');await ready(page);await expect(page.getByRole('link',{name:'Healthcare illustrations by Storyset',exact:true})).toHaveAttribute('href','https://storyset.com/medical');await page.goto('/');await ready(page);await expect(page.locator('#shell-footer a[href*="storyset"]')).toHaveCount(0);
+ expect(bodies.size).toBe(8);await page.goto('/#/help?topic=about');await ready(page);await expect(page.locator('a[href*="storyset"],a[href*="paper-fibers"],a[href*="lucide.dev"]')).toHaveCount(0);await page.goto('/');await ready(page);
  await page.locator('[data-story="1"]').click();await expect(page.locator('.story-care-scene')).toHaveAttribute('data-care-scene','doctors');await page.locator('[data-story="2"]').click();await expect(page.locator('.story-care-scene')).toHaveAttribute('data-care-scene','medical-prescription');
 });
 
@@ -109,7 +109,7 @@ test('teal cover previews respond to concern choice and keyboard selection in bo
  }
 });
 
-test('public entry points use personal records, honest empty metrics and accessible credits',async({page})=>{
+test('public entry points use personal records, honest empty metrics and the About page',async({page})=>{
  await page.goto('/');await ready(page);
  await expect(page.locator('a[href*="sample="]')).toHaveCount(0);
  await page.locator('[data-cover-step="2"]').click();await page.locator('[data-cover-link]').click();await ready(page);
@@ -119,10 +119,33 @@ test('public entry points use personal records, honest empty metrics and accessi
  await page.goto('/#/dashboard');await ready(page);await expect(page.locator('.workspace-metrics strong')).toHaveText(['0','0','0','0']);await expect(page.locator('[data-cohort="sample"]')).toHaveCount(0);
  await page.goto('/#/community');await ready(page);await expect(page.locator('.bar-row strong')).toHaveText(['0 (0%)','0 (0%)','0 (0%)','0 (0%)','0 (0%)','0 (0%)']);
  await page.locator('input[name="barrier"][value="0"]').check();await page.locator('#community-form button').click();await expect(page.locator('.bar-row strong').first()).toHaveText('1 (100%)');await expect(page.locator('.bar-row strong').nth(1)).toHaveText('0 (0%)');
- await page.locator('#shell-footer').getByRole('link',{name:'About & credits',exact:true}).click();await ready(page);await expect(page.locator('#credits')).toBeInViewport();await expect(page.locator('#credits a[href*="storyset.com"]')).toBeVisible();await expect(page.locator('#credits a[href*="paper-fibers"]')).toBeVisible();
+ await page.locator('#shell-footer').getByRole('link',{name:'About Abhash',exact:true}).click();await ready(page);await expect(page.locator('#about')).toBeInViewport();await expect(page.locator('#credits')).toHaveCount(0);
 });
 
 test('legacy seeded votes migrate without removing the saved local response',async({page})=>{
  await page.addInitScript(()=>sessionStorage.setItem('abhash.demo.v2',JSON.stringify({version:2,episodes:[],referrals:[],events:[],active:null,consent:false,votes:[12,11,6,4,7,9],voted:true,directory:{},directoryHistory:[]})));
  await page.goto('/#/community');await ready(page);await expect(page.locator('.bar-row strong')).toHaveText(['0 (0%)','1 (100%)','0 (0%)','0 (0%)','0 (0%)','0 (0%)']);await expect(page.locator('#community-form button')).toBeDisabled();
+});
+
+test('Telegram entry explains pending access and returns to the web journey in both languages',async({page})=>{
+ for(const lang of ['en','bn']){
+  await page.addInitScript(v=>localStorage.setItem('abhash.language',v),lang);
+  await page.goto('/');await ready(page);
+  const entry=page.locator('.cover-telegram [data-telegram-bot]');
+  await expect(entry).toHaveAttribute('href','#/help?topic=telegram');
+  await expect(page.locator('#telegram-access-note')).toContainText(lang==='en'?'Coming soon':'শিগগিরই আসছে');
+  await entry.focus();await page.keyboard.press('Enter');await ready(page);
+  await expect(page.locator('#telegram')).toBeInViewport();
+  await page.locator('#telegram a').click();await ready(page);await expect(page).toHaveURL(/#\/screen\?source=self$/);
+ }
+});
+
+test('configured Telegram links use the official destination without exposing browser records',async({page})=>{
+ await page.route('**/site-config.js',async route=>{const response=await route.fetch();const source=await response.text();await route.fulfill({response,body:source.replace("telegramBotUrl=''","telegramBotUrl='https://t.me/abhash_test_bot'")});});
+ await page.goto('/');await ready(page);
+ const entry=page.locator('.cover-telegram [data-telegram-bot]');
+ await expect(entry).toHaveAttribute('href','https://t.me/abhash_test_bot');await expect(entry).toHaveAttribute('target','_blank');await expect(entry).toHaveAttribute('rel','noopener noreferrer');await expect(page.locator('#telegram-access-note')).not.toContainText('Coming soon');
+ await page.goto('/#/help?topic=telegram');await ready(page);await expect(page.locator('#telegram [data-telegram-bot]')).toHaveAttribute('href','https://t.me/abhash_test_bot');
+ const urls=await page.evaluate(async()=>{const {getTelegramBotUrl}=await import('/site-config.js');return ['https://t.me/abhash_test_bot','https://t.me/a_bot','https://t.me/AbhashCareBot/','https://example.org/abhash_test_bot','https://t.me.evil.org/abhash_test_bot','javascript:alert(1)','http://t.me/abhash_test_bot','https://user:pass@t.me/abhash_test_bot','https://t.me/abhash_test_bot?patient=123','https://t.me/abhash_test_bot#care','https://t.me/not_a_service','https://t.me:443/abhash_test_bot',''].map(value=>getTelegramBotUrl(value));});
+ expect(urls).toEqual(['https://t.me/abhash_test_bot','https://t.me/a_bot','https://t.me/AbhashCareBot/','','','','','','','','','https://t.me/abhash_test_bot','']);
 });

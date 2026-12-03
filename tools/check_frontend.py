@@ -13,7 +13,7 @@ checked = 0
 forbidden_folders = {'node_modules', 'backend', 'server', 'api', 'database', 'migrations', 'models', 'dist', '__pycache__'}
 forbidden_extensions = {'.ts', '.tsx', '.sql', '.prisma', '.db', '.sqlite', '.ipynb', '.onnx', '.pt', '.pkl', '.h5'}
 allowed_extensions = {'.js', '.html', '.css', '.svg', '.png', '.md', '.woff2'}
-known_routes = {'/', '/screen', '/care', '/assistant', '/medicines', '/community', '/account', '/pharmacies', '/pharmacy', '/dashboard', '/verify', '/referral', '/facilities', '/help'}
+known_routes = {'/', '/screen', '/care', '/assistant', '/medicines', '/community', '/account', '/pharmacies', '/pharmacy', '/dashboard', '/verify', '/referral', '/facilities', '/help', '/pharmacist', '/staff', '/government'}
 
 
 def fail(path, message):
@@ -91,7 +91,7 @@ else:
                     continue
                 if not (path.parent / reference).is_file():
                     fail(path, f'missing CSS asset {reference}')
-    for name in ['home', 'screen', 'care', 'assistant', 'medicines', 'community', 'account', 'pharmacies', 'pharmacy', 'dashboard', 'verify', 'referral', 'facilities', 'help', 'shell']:
+    for name in ['home', 'screen', 'care', 'assistant', 'medicines', 'community', 'account', 'pharmacies', 'pharmacy', 'dashboard', 'verify', 'referral', 'facilities', 'help', 'pharmacist', 'staff', 'government', 'shell']:
         if not (FRONTEND / 'views' / f'{name}.html').is_file():
             errors.append(f'missing {name} view')
 
@@ -102,5 +102,5 @@ for path in [ROOT / 'README.md', ROOT / 'CHANGELOG.md', ROOT / 'LICENSE']:
 if errors:
     print('\n'.join(errors))
     sys.exit(1)
-print(f'PASS: {checked} frontend files; 14 screens; local modules/assets; no application packages or service implementations.')
+print(f'PASS: {checked} frontend files; 17 screens; local modules/assets; no application packages or service implementations.')
 print('Branding and ISO content dates satisfy the Abhash release checks. Browser behavior requires a separate UI review.')
