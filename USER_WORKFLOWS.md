@@ -210,7 +210,7 @@ If the seed’s attendance or evaluation buttons are already disabled at the beg
 
 **Explain:** “Volume and proportion answer different questions. A red signal is a display category for reported concerns, not a confirmed disease count, clinical severity assessment, or outbreak declaration.”
 
-Map markers are also keyboard accessible: focus an area and press **Enter** or **Space**. The table offers another way to select an area without using the map.
+Map markers are also keyboard accessible: focus an area and press **Enter** or **Space**. The readable division buttons below the map and the comparison table offer other ways to select an area. On phones, use these buttons rather than relying on small map labels.
 
 ### C. Show small-group protection and export
 

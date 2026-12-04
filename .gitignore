@@ -11,8 +11,10 @@ Thumbs.db
 /.agents/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+/.playwright/
 
 # Development dependencies and browser test output.
 /node_modules/
 /test-results/
 /playwright-report/
+/Abhash-Judges.zip
