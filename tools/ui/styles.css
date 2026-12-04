@@ -1,5 +1,5 @@
 @import "tailwindcss" source(none);
-@source "../frontend-mockup";
+@source "../../frontend-mockup";
 @plugin "daisyui" { themes: false; logs: false; include: button, input, select, textarea, checkbox, radio, toggle, badge, steps, timeline, tab, table, modal, chat; }
 @plugin "daisyui/theme" {
   name: "abhash"; default: true; prefersdark: false; color-scheme: light;

@@ -1,0 +1,231 @@
+{
+  "capturedAt": "2026-12-04T11:50:11.154Z",
+  "method": "Actual local Chrome screenshots; browser fixtures only; no generated mockup images.",
+  "baseURL": "http://127.0.0.1:4181/",
+  "network": {
+    "requests": 115,
+    "unexpected": 0
+  },
+  "captures": [
+    {
+      "file": "home-en-desktop.png",
+      "description": "Patient home, English desktop; fresh browser state.",
+      "route": "#/",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "screen-en-desktop.png",
+      "description": "Consent before intake; no diagnosis or inference.",
+      "route": "#/screen?source=self&pathway=cough",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "screen-question-en-desktop.png",
+      "description": "Manual rehearsal input: 21 days; not clinically interpreted.",
+      "route": "#/screen?source=self&pathway=cough&scenario=normal&step=intake&q=0",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "facilities-en-desktop.png",
+      "description": "Listed fictional services for the confirmed rehearsal episode.",
+      "route": "#/facilities?patient=ABHASH-CARE-7E005325&pathway=cough&area=khulna&sort=distance",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "referral-en-desktop.png",
+      "description": "Browser-local reference and QR created by the rehearsal; not a booking.",
+      "route": "#/referral?token=08770be3-0e08-47d9-87f2-fb606e1099ea",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "care-en-desktop.png",
+      "description": "Same browser-local patient episode after creating a reference.",
+      "route": "#/care?patient=ABHASH-CARE-7E005325",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "assistant-en-desktop.png",
+      "description": "Fixed help topics and local notes; no AI service.",
+      "route": "#/assistant",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "medicines-en-desktop.png",
+      "description": "Retained educational medicine reference; not clinical validation.",
+      "route": "#/medicines",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "community-en-desktop.png",
+      "description": "Local structured feedback; no shared community dataset.",
+      "route": "#/community",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "account-en-desktop.png",
+      "description": "Workspace choices; no authentication.",
+      "route": "#/account",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "pharmacies-en-desktop.png",
+      "description": "Fictional assisted-access directory.",
+      "route": "#/pharmacies",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "help-en-desktop.png",
+      "description": "Help and storage/service limits.",
+      "route": "#/help",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "pharmacist-en-desktop.png",
+      "description": "Pharmacist role home and its guided journey.",
+      "route": "#/pharmacist",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "pharmacy-en-desktop.png",
+      "description": "Local assisted-session desk.",
+      "route": "#/pharmacy",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "staff-en-desktop.png",
+      "description": "Facility staff home with the prepared QR walkthrough.",
+      "route": "#/staff",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "verify-en-desktop.png",
+      "description": "Prepared Riverbank record; arrival/evaluation actions are local frontend events.",
+      "route": "#/verify?seed=arrival",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1400
+      }
+    },
+    {
+      "file": "dashboard-en-desktop.png",
+      "description": "Original programme workspace; activity belongs to this browser.",
+      "route": "#/dashboard",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "government-en-desktop.png",
+      "description": "Explicitly seeded grouped concern signals; no real disease counts.",
+      "route": "#/government?concern=fever&period=30&metric=share&area=dhaka",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1400
+      }
+    },
+    {
+      "file": "government-coverage-en-desktop.png",
+      "description": "Seeded active/planned-site coverage.",
+      "route": "#/government?tab=coverage&concern=fever&period=30&metric=share&area=dhaka",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1400
+      }
+    },
+    {
+      "file": "government-outcomes-en-desktop.png",
+      "description": "Seeded referral outcomes; attendance and evaluation remain distinct.",
+      "route": "#/government?tab=outcomes&concern=fever&period=30&metric=share&area=dhaka",
+      "language": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 1400
+      }
+    },
+    {
+      "file": "home-bn-desktop.png",
+      "description": "Patient home, Bangla desktop.",
+      "route": "#/",
+      "language": "bn",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "home-bn-mobile.png",
+      "description": "Patient home, Bangla phone viewport.",
+      "route": "#/",
+      "language": "bn",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ]
+}
