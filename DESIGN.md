@@ -11,9 +11,9 @@ colors:
   heading-surface: "#e1eaf8"
   surface: "#ffffff"
   ink: "#172b43"
-  muted: "#526479"
-  line: "#d9e2ed"
-  field-border: "#9aaec5"
+  muted: "#3f5369"
+  line: "#c4d1e0"
+  field-border: "#8095b0"
   focus: "#2464c8"
   info-surface: "#eaf1fc"
   info-ink: "#183b78"
@@ -49,17 +49,17 @@ typography:
     letterSpacing: "-0.025em"
   body:
     fontFamily: "Manrope, 'Noto Sans Bengali', sans-serif"
-    fontSize: "16px"
-    lineHeight: 1.65
+    fontSize: "18px"
+    lineHeight: 1.75
   body-bn:
     fontFamily: "'Noto Sans Bengali', Manrope, sans-serif"
-    fontSize: "17px"
-    lineHeight: 1.8
+    fontSize: "19px"
+    lineHeight: 1.85
   label:
-    fontSize: ".9rem"
-    fontWeight: 650
+    fontSize: "1rem"
+    fontWeight: 700
   caption:
-    fontSize: ".75rem"
+    fontSize: "1rem"
 rounded:
   selector: ".5rem"
   field: ".75rem"
@@ -212,7 +212,7 @@ The shared sans-serif voice is direct and calm. There is no separate mono family
 - **Headline:** ordinary page headings use the frontmatter headline role. Task headings use `clamp(1.7rem,3vw,2.5rem)`; phones use `1.85rem` page headings and `1.65rem` task headings.
 - **Section / title:** the section role is the reused h2 scale; h3 is `1.1rem`. Headings are balanced, weight 700; Bangla heading leading is `1.45` with `-.015em` tracking.
 - **Body:** language-specific body roles are the base. Paragraphs generally stop at `72ch`; task introductions use `65ch` and empty states `45ch`.
-- **Label / caption:** labels and buttons commonly use `.9rem` at weight 650. Supporting labels, status badges, table annotations and footnotes use smaller contextual sizes, including `.75rem` captions; these are not the body baseline. Mobile supporting copy is reduced by component, not through the base body rule.
+- **Label / caption:** screen text has a `1rem` (16px) floor, including supporting copy, status badges, table headings and footnotes. Labels and buttons use weight 700; navigation and redirect links use weight 750, with ordinary reading links also underlined. Inputs use `1.0625rem` (17px). These sizes remain readable on phones; print keeps its separate point sizes.
 
 **The Two Scripts Rule.** Use the language-specific body settings and heading leading; allow Bangla labels and actions to wrap.
 
@@ -225,7 +225,11 @@ Desktop task and service content combines two-column layouts, a facility finder 
 - **At 1440px and above:** the prior home introduction gains block padding; the final teal-cover rule overrides that with `3rem 3.5rem` block padding (`2rem 2.5rem` on phones).
 - **At 1050px and below:** medicines become two columns, the finder filter column becomes `230px`, while header navigation uses the separate-row rule below. The teal cover uses the later `1023px` and phone rules below.
 - **At 1023px and below:** the teal cover changes from `1.08fr .92fr` with a `5rem` gap to equal columns with a `2.5rem` gap; the neighbourhood copy and diagram stack.
-- **At 767px and below:** container subtraction becomes `2rem`; navigation is a toggled panel beneath the `76px` header. Major two-column layouts stack, medicine cards become one column, finder filters become a static two-column grid, and the four-metric variant becomes two columns. Panels use `1.3rem` padding; actions wrap or expand according to their task. The home cover stacks with a `2rem` gap: headline, introduction, concern choices, primary and assisted actions, guest copy, then preview. Its artwork is `220px`, compared with `250px` on desktop; the preview is capped at `440px` on phones and `470px` otherwise. Shared page headings keep copy beside an `82px` scene; task headings use `70px`.
+- **At 767px and below:** container subtraction becomes `2rem`; navigation is a toggled panel beneath the `76px` header, followed by a two-column role selector. Major two-column layouts stack, medicine cards become one column, finder filters become a static single column, and the four-metric variant becomes two columns. Panels use `1.3rem` padding; actions wrap or expand according to their task. The home cover stacks with a `2rem` gap: headline, introduction, concern choices, primary and assisted actions, guest copy, then preview. Its artwork is `220px`, compared with `250px` on desktop; the preview is capped at `440px` on phones and `470px` otherwise. Shared page headings keep copy beside an `82px` scene; task headings use `70px`.
+
+Reading sections, journey explanations and operational notes use opaque white surfaces with full borders to separate text from the medical pattern. These reading surfaces have `1.75rem` padding, reduced to `1.25rem` on phones. Filter controls, disclosures and metrics have their own bounded surfaces. Telegram guidance uses a pale teal panel with dark green copy. Keep the medical pattern at `.15`; readability comes from clear foreground surfaces and stronger text contrast.
+
+Government reporting offers eight readable division buttons alongside the map and table; selecting any representation updates the same area details. SVG labels use 20px source type on larger screens. On phones, labels inside the scaled map are hidden in favor of the full-size buttons. Three equal-width reporting tabs wrap their text, and the disclosure uses a compact icon/text layout so the map and selected summary still enter the first viewport.
 
 The route overview changes from four horizontal stations to a single vertical sequence on phones. Its connector is an `8px` line at `left:36px`, with `80px` rounded illustration tiles and station labels beside them. Desktop stations use `112px` square tiles with `100px` artwork and an `8px` horizontal connector; phone artwork is `72px`. The story detail uses a small scene beside its copy; on phones its scene column is `72px` and the recovery control spans the row beneath. The care timeline is also a vertical task pattern. The teal cover concern choices form a wrapping flex row; both actions follow them before the preview. Pharmacy rows use a `36px minmax(0,1fr)` grid with their action below the details. Medicine categories follow the item heading as trailing metadata.
 
@@ -258,9 +262,9 @@ Rules are generally `1px` solid. The home roadmap uses continuous `8px` connecto
 
 ### Buttons
 
-Confident, wrapping actions use the field radius, a `46px` minimum height, `.7rem 1.15rem` padding, `.9rem` type and weight 650. Primary actions use route blue and white; outline actions retain a visible rule and ink text; ghost actions remove the resting border and background. The smaller variant has a `40px` minimum height. The teal cover primary and assisted actions have a `50px` minimum; its concern choices have a `48px` minimum. The cover primary uses cover-action and white, with a darker `#103c35` hover; the assisted action uses a quiet pale surface. The pinned `44px` control goal is a target, not a claim that every compact variant reaches it.
+Confident, wrapping actions use the field radius, a `48px` minimum height, `.7rem 1.15rem` padding, `1rem` type and weight 700. Primary actions use route blue and white; outline actions retain a visible rule and ink text; ghost actions remove the resting border and background. The smaller variant has a `40px` minimum height. The teal cover primary and assisted actions have a `50px` minimum; its concern choices have a `48px` minimum. The cover primary uses cover-action and white, with a darker `#103c35` hover; the assisted action uses a quiet pale surface. The pinned `44px` control goal is a target, not a claim that every compact variant reaches it.
 
-Hover lifts ordinary buttons by `1px`; active scales to `.985`. Background and transform transitions last `.18s ease-out`. Primary hover uses its darker blue token. All controls inherit the global `3px` focus outline with `4px` offset. Disabled buttons use a not-allowed cursor and the library's disabled appearance.
+Hover lifts ordinary buttons by `1px`; active scales to `.985`. Background and transform transitions last `.18s ease-out`. Primary hover uses its darker blue token. All controls inherit the global `3px` focus outline with `4px` offset. Disabled buttons use a not-allowed cursor, an opaque neutral surface and dark muted text so the unavailable action remains readable.
 
 ### Inputs / Fields
 
@@ -278,7 +282,7 @@ White task and general panels use the box radius, a line border and `2rem` paddi
 
 The project identity uses the user-supplied teal heart-embrace logo from `assets/brand/abhash-logo.png`, preserving the original PNG colours and transparency. It replaces the earlier route glyph in the shared header, sits beside the footer wordmark, and appears on printable referral slips. The same PNG is the browser and touch icon. Header display is `64px × 48px` on desktop and `36px × 36px` on phones with `object-fit:contain`; footer display is `64px × 48px`, and reference branding uses `48px × 36px`. The adjacent wordmark or home link labels the brand, so repeated logo images have empty alternative text. Do not use decorative scene rules to hide the referral logo in print.
 
-The wide desktop header uses a three-column grid (brand, centered navigation, language/workspace controls), an `88rem` maximum width, `2rem` side gutters and a `96px` minimum height. Navigation gaps scale from `1.5rem` to `2.5rem`; link text stays on one line at `.92rem`, with a `48px` minimum height and weight 650. From `768px` through `1180px`, navigation occupies a full-width second row beneath the brand and controls; the active page gains blue text and a `3px` underline. The mobile menu button updates `aria-expanded` and reveals the panel. Language switching stays accessible in the header; staff routes substitute operational navigation while retaining the shell. A focus-revealed skip link targets the main content; route navigation moves focus to that main region after initial load.
+The wide desktop header uses a three-column grid (brand, centered navigation, language/workspace controls), an `88rem` maximum width, `2rem` side gutters and a `96px` minimum height. Navigation gaps scale from `1.5rem` to `2.5rem`; link text stays on one line at `1rem`, with a `48px` minimum height and weight 750. From `768px` through `1180px`, navigation occupies a full-width second row beneath the brand and controls; the active page gains blue text and a `3px` underline. The mobile menu button updates `aria-expanded` and reveals the panel. Language switching stays accessible in the header; staff routes substitute operational navigation while retaining the shell. A focus-revealed skip link targets the main content; route navigation moves focus to that main region after initial load.
 
 ### Connected Route / Concern Selector
 
@@ -298,7 +302,7 @@ Care artwork is decorative and local. Eight distinct Storyset / Freepik Amico SV
 
 Shared heading rendering selects semantic artwork by route: Online doctor for screening and assistance, Doctors for facilities, verification and account access, Medical care for the care overview and help, Medical prescription for referrals, Medicine for the library, Pharmacist for assisted-access and pharmacy work, and Health professional team for dashboard and community. Unmapped headings fall back to Doctors. The same helper supplies empty states, care entry and next steps, non-urgent guidance, scanning support and expanded medicine cautions. The home cover switches existing scenes as described above; assisted support uses Pharmacist, and the primary care next-action surface uses Hospital patient. Each decorative wrapper has `aria-hidden="true"`; its image has empty alternative text, fixed `500 × 500` dimensions, asynchronous decoding and lazy loading except the home cover, which uses eager default loading with `fetchpriority="high"`. Scenes have no pointer interaction. Keep actionable controls and functional Lucide icons separate from decorative artwork.
 
-Desktop shared page scenes are `190px` wide, with compact task scenes `85px`; phone limits are recorded in Layout. Assisted-support artwork is `230px` wide on desktop and `200px` on phones, in a separate flex-flow region above its sample ticket without absolute overlap. The original SVG/CSS neighbourhood is a flat illustrated guide, not a geographic map: three links lead to self-use screening, assisted access and suitable-care comparison. Its solid green field (`#cfe8dd`) carries `18px` main roads and an `8px` secondary road; the map container has no shadow. Building hover or keyboard focus lifts by `5px` over `.2s ease-out`, suppressed for reduced motion. All scenes, the neighbourhood and medical pattern disappear when printing.
+Desktop shared page scenes are `190px` wide, with compact task scenes `85px`; phone limits are recorded in Layout. Assisted-support artwork is `230px` wide on desktop and `200px` on phones, in a separate flex-flow region above its sample ticket without absolute overlap. The original SVG/CSS neighbourhood is a flat illustrated guide, not a geographic map: three links lead to self-use screening, assisted access and suitable-care comparison. Its solid green field (`#cfe8dd`) carries `18px` main roads and an `8px` secondary road; the map container has no shadow. Three equal grid columns align the houses and equal-width label boxes on shared horizontal baselines. Every house has the same triangular roof, with the middle roof in jade. The rounded tree shapes are removed; the care illustration is centered below the houses. Longer translated labels determine a shared label-row height without shrinking text. Building hover or keyboard focus lifts by `5px` over `.2s ease-out`, suppressed for reduced motion. All scenes, the neighbourhood and medical pattern disappear when printing.
 
 ### Supporting Library Patterns
 

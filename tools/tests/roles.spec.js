@@ -44,6 +44,12 @@ test('a scanned seed QR uses the same lookup without depending on a camera',asyn
 test('government map and table respond to filters and keyboard selection',async({page})=>{
  await page.goto('/#/government');await ready(page);await expect(page.locator('[data-map-area]')).toHaveCount(8);await expect(page.locator('[data-area-details]')).toContainText('312');await expect(page.locator('[data-area-details]')).toContainText('26%');
  const khulna=page.locator('[data-map-area=khulna]');await khulna.focus();await page.keyboard.press('Enter');await expect(khulna).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-area-details] h2')).toHaveText('Khulna');await expect(page.locator('[data-area-details]')).toContainText('96');
+ // On phones the readable division buttons replace the scaled SVG labels.
+ await page.setViewportSize({width:390,height:844});
+ const divisions=page.getByRole('group',{name:'Choose a division',exact:true});
+ await divisions.getByRole('button',{name:'Dhaka',exact:true}).click();await expect(page.locator('[data-selected-summary]')).toContainText('312');await expect(page.locator('[data-map-area=dhaka]')).toHaveAttribute('aria-pressed','true');
+ const khulnaButton=divisions.getByRole('button',{name:'Khulna',exact:true});await khulnaButton.focus();await page.keyboard.press('Space');await expect(khulnaButton).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-area-details] h2')).toHaveText('Khulna');await expect(khulna).toHaveAttribute('aria-pressed','true');
+ await page.setViewportSize({width:1440,height:1000});
  await page.locator('#report-concern').selectOption('cough');await expect(page.locator('[data-area-details]')).toContainText('128');await expect(page.locator('[data-area-details]')).toContainText('20%');await page.locator('#report-metric').selectOption('count');await expect(page).toHaveURL(/metric=count/);
  await page.locator('[data-review-area]').click();await expect(page.locator('[data-review-area]')).toBeDisabled();await expect(page.locator('[data-review-status]')).toContainText('No alert has been sent');
  const data=await page.evaluate(async()=>{const c=await import('/core.js');return c.state();});expect(data.episodes).toHaveLength(0);
